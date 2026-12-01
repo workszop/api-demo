@@ -306,6 +306,7 @@ main { padding: 0; }
 .card-head { padding: 14px 22px; background: var(--paper-2); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .card-head h3 { margin: 0; font-size: 20px; }
 .card-body { padding: 20px 22px; flex: 1; }
+.send-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 18px; }
 .card-foot { padding: 14px 22px; border-top: 1px dashed var(--line-2); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -1253,16 +1254,17 @@ function viewAi() {
           <div class="card-head"><span class="tile-h"><span class="badge tone-grape">${ic('bot')}</span><h3>${t('lab')}: OpenAI</h3></span><span class="edu-chip chip-blue">POST</span></div>
           <div class="card-body">
             ${codeCard()}
-            <div class="field"><label for="aiQ">${t('question')}</label><textarea class="input" id="aiQ" rows="2">${esc(q)}</textarea>
-              <div class="row" style="margin-top:8px"><span class="hint">${t('a_sugg')}</span>${[1, 2, 3].map(i => `<button type="button" class="btn-ghost btn-sm" data-sugg="${i}">${t('a_s' + i)}</button>`).join('')}</div></div>
             <div class="field"><span class="label">${t('style')}</span><div class="pills" role="group">${STYLES.map(s => `<button type="button" class="pill" data-style="${s}" aria-pressed="${s === a.style}">${t('st_' + s)}</button>`).join('')}</div></div>
+            <div class="field"><label for="aiQ">${t('question')}</label>
+              <div class="row" style="margin-bottom:8px"><span class="hint">${t('a_sugg')}</span>${[1, 2, 3].map(i => `<button type="button" class="btn-ghost btn-sm" data-sugg="${i}">${t('a_s' + i)}</button>`).join('')}</div>
+              <textarea class="input" id="aiQ" rows="2">${esc(q)}</textarea>
+              <div class="send-row"><button type="button" class="${isDone('ai') || !ok ? 'btn-ghost' : 'edu-btn'}" data-act="ai-send" ${busy.ai || !ok ? 'disabled' : ''}>${ic('send')} ${busy.ai ? t('sending') : t('send')}</button><span class="hint">${ok ? `<span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>` : t('needCode')}</span></div></div>
             <div class="subhead">${t('reqHeaders')}</div>
             <pre class="code" id="aiHeaders">Content-Type: application/json\nX-Class-Code: ${esc(maskCode())}\n${esc(t('noAuth'))}</pre>
             <div class="subhead">${t('reqBody')}</div>
             <pre class="code" id="aiBodyPre">${jsonHtml(body, ['content'])}</pre>
             ${docsBlock(['ai'])}
           </div>
-          <div class="card-foot"><button type="button" class="${isDone('ai') || !ok ? 'btn-ghost' : 'edu-btn'}" data-act="ai-send" ${busy.ai || !ok ? 'disabled' : ''}>${ic('send')} ${busy.ai ? t('sending') : t('send')}</button><span class="hint">${ok ? `<span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>` : t('needCode')}</span></div>
         </div>
       <div class="card" id="ai-answer"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('message-square-text')}</span><h3>${t('answer')}</h3></span>${l ? statusChip(l.code) : ''}</div>
         <div class="card-body">
@@ -1309,9 +1311,9 @@ function viewCombine() {
             <div class="pills" style="margin-bottom:16px"><label class="check"><input type="checkbox" id="cWx" ${c.useWx ? 'checked' : ''}>${ic('cloud-sun')} ${t('useWx')}</label><label class="check"><input type="checkbox" id="cNbp" ${c.useNbp ? 'checked' : ''}>${ic('banknote')} ${t('useNbp')}</label></div>
             <div class="subhead">${t('prompt')}</div>
             <pre class="code" id="cPrompt">${esc(preview)}</pre>
+            <div class="send-row"><button type="button" class="${isDone('combine') || !ok ? 'btn-ghost' : 'edu-btn'}" data-act="combine-run" ${busy.combine || !ok ? 'disabled' : ''}>${ic('send')} ${busy.combine ? t('fetchingData') : t('run')}</button><span class="hint">${ok ? '' : t('needCode')}</span></div>
             ${docsBlock(['weather', 'nbp', 'ai'])}
           </div>
-          <div class="card-foot"><button type="button" class="${isDone('combine') || !ok ? 'btn-ghost' : 'edu-btn'}" data-act="combine-run" ${busy.combine || !ok ? 'disabled' : ''}>${ic('send')} ${busy.combine ? t('fetchingData') : t('run')}</button><span class="hint">${ok ? '' : t('needCode')}</span></div>
         </div>
       </div>
     </div></section>
