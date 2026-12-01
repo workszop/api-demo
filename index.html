@@ -310,7 +310,8 @@ main { padding: 0; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .split { display: grid; grid-template-columns: minmax(20rem, 28rem) minmax(0, 1fr); gap: clamp(24px, 3vw, 44px); align-items: start; }
-.card-body p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+.card-body p { margin: 0; line-height: 1.5; }
+.card-body p:not([class*="tone-"]) { color: var(--ink-2); }
 
 /* tiles */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 10px; }
@@ -681,7 +682,7 @@ const T = {
     cachedNote: 'odpowiedź z pamięci pośrednika: to samo pytanie już padło, więc nic nie kosztowała',
     answer: 'Odpowiedź modelu', tokensIn: 'tokeny pytania', tokensOut: 'tokeny odpowiedzi',
     limitHit: 'Dzienny limit zapytań klasy ({limit}) jest wyczerpany. Spróbuj jutro albo daj znać prowadzącemu.',
-    aiErr: 'Nie udało się połączyć z modelem ({msg}). Sprawdź internet i spróbuj ponownie.',
+    aiErr: 'Model nie odpowiedział ({msg}). Spróbuj ponownie za chwilę.', aiNoKey: 'Pośrednik nie ma jeszcze klucza OpenAI, więc nie może zapytać modelu (błąd {code}). To nie twój błąd: powiedz prowadzącemu.',
     ctrlEnter: 'Ctrl+Enter wysyła',
     // combine
     c_h: 'Połącz API: AI z aktualnymi danymi',
@@ -836,7 +837,7 @@ const T = {
     cachedNote: 'answer from the proxy\'s memory: this exact question was asked before, so it cost nothing',
     answer: 'Model answer', tokensIn: 'question tokens', tokensOut: 'answer tokens',
     limitHit: 'The class\'s daily request limit ({limit}) is used up. Try tomorrow or tell your trainer.',
-    aiErr: 'Could not reach the model ({msg}). Check your connection and try again.',
+    aiErr: 'The model did not answer ({msg}). Try again in a moment.', aiNoKey: 'The proxy does not have an OpenAI key yet, so it cannot ask the model (error {code}). Not your fault: tell your trainer.',
     ctrlEnter: 'Ctrl+Enter sends',
     c_h: 'Combine APIs: AI with current data',
     c_lead: 'An AI model knows the world only up to the day its training ended. It doesn\'t know today\'s weather or today\'s euro rate. First ask it without data. Then let the app attach answers from the weather and NBP APIs to the question.',
@@ -1427,6 +1428,7 @@ async function callAi(body) {
   if (r.code === 200 && text) return { code: 200, text, body: b, ms: r.ms, model: b.model || body.model, cached: !!(b.api_demo && b.api_demo.cached), usage: { in: b.usage ? b.usage.prompt_tokens : 0, out: b.usage ? b.usage.completion_tokens : 0 } };
   if (r.code === 401) { saveCode(classCode, false); codeMsg = t('codeBad'); return { code: 401, msg: t('codeBad') + '. ' + t('needCode'), full: true, ms: r.ms }; }
   if (r.code === 429) { if (b) classUsage = { calls: b.calls, limit: b.limit }; return { code: 429, msg: t('limitHit', { limit: b ? b.limit : '' }), full: true, ms: r.ms }; }
+  if (b && b.error === 'not_configured') return { code: r.code, msg: t('aiNoKey', { code: r.code }), full: true, body: b, ms: r.ms };
   const msg = r.code === 0 ? t('stNet') : (b && b.error ? String(b.detail || b.error).slice(0, 140) : 'HTTP ' + r.code);
   return { code: r.code || 0, msg, body: b, ms: r.ms };
 }
