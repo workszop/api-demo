@@ -100,6 +100,7 @@ await shot('03-nbp');
 // ─── AI ───
 await page.click('[data-go="ai"]');
 check('AI send blocked without a code', await page.locator('[data-act="ai-send"]').isDisabled() && await attr('#lab-ai', 'data-code-ok') === 'false');
+check('class code field in the sticky top menu', await page.locator('.stepbar #classCode').count() === 1 && await page.locator('main #classCode').count() === 0);
 await page.fill('#classCode', 'zly-kod-123');
 await page.click('[data-act="code-check"]');
 await page.waitForSelector('[data-code-state]');

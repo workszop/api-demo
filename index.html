@@ -247,18 +247,27 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .edu-seg button { white-space: nowrap; border: none; background: transparent; padding: 7px 14px; border-radius: var(--r-pill); font-family: var(--font-sans); font-weight: 600; color: var(--ink-2); }
 .edu-seg button.active { background: var(--yellow); color: var(--yellow-ink); }
 .reset-box { display: flex; align-items: center; gap: 6px; }
+.code-top { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
+.code-top label { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
+.code-top .input { width: 140px; padding: 7px 12px; font-family: var(--font-mono); }
+.code-top .edu-chip { white-space: nowrap; }
+.sr-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.code-top label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 1700px) { .step-count { display: none; } }
+.code-note { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .reset-q { font-size: var(--body-sm); color: var(--ink-2); }
 
 /* step nav + progress */
 .stepnav { border-bottom: 1px solid var(--line); background: var(--paper); }
-.stepnav-inner { padding: 8px var(--gutter); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.stepnav button { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; color: var(--ink-2);
+.stepnav-row { padding: 8px var(--gutter); display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.stepnav-inner { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 0 1 auto; min-width: 0; }
+.stepnav-inner button { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; color: var(--ink-2);
   padding: 8px 12px; border-radius: var(--r-pill); font-weight: 600; transition: background-color .15s; }
-.stepnav button:hover { background: var(--paper-2); }
-.stepnav button[aria-current="step"] { background: var(--yellow); color: var(--yellow-ink); }
-.stepnav .tick { width: 16px; height: 16px; color: var(--green-600); }
-.stepnav button[aria-current="step"] .tick { color: var(--yellow-ink); }
-.step-count { margin-left: auto; font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.stepnav-inner button:hover { background: var(--paper-2); }
+.stepnav-inner button[aria-current="step"] { background: var(--yellow); color: var(--yellow-ink); }
+.stepnav-inner .tick { width: 16px; height: 16px; color: var(--green-600); }
+.stepnav-inner button[aria-current="step"] .tick { color: var(--yellow-ink); }
+.step-count { margin-left: 8px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 .progress { height: 5px; background: var(--paper-3); }
 .progress span { display: block; height: 100%; width: 0; background: var(--yellow); transition: width .4s ease; }
 
@@ -370,6 +379,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--li
 
 /* documentation links */
 .docs { padding-bottom: 16px; border-bottom: 1px dashed var(--line-2); }
+.docs.docs-end { margin: 16px 0 0; padding: 16px 0 0; border-bottom: 0; border-top: 1px dashed var(--line-2); }
 .doc-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-pill);
   color: var(--ink); text-decoration: none; font-weight: 600; font-size: var(--body-sm); background: var(--surface); transition: background-color .15s; }
 .doc-link:hover { background: var(--paper-2); }
@@ -452,6 +462,8 @@ footer.edu-foot a { color: var(--ink); }
 /* ─── Mobile ───────────────────────────────────── */
 @media (max-width: 1100px) { .edu-app-title { font-size: 30px; } .chain-h, .chain-h.c4 { grid-template-columns: 1fr; gap: 24px; } .chain-h .link:not(:last-child)::after { content: "↓"; top: 100%; left: 50%; transform: translateX(-50%); } }
 @media (max-width: 900px) {
+  .code-top { margin-left: 0; flex: 1 1 100%; }
+  .code-top .input { flex: 1 1 120px; width: auto; min-width: 0; }
   .split, .grid3, .grid2, .cmp { grid-template-columns: minmax(0, 1fr); }
   .pair > #ai-answer { position: static; }
   .flow { grid-template-columns: minmax(0, 1fr); gap: 24px; }
@@ -466,9 +478,11 @@ footer.edu-foot a { color: var(--ink); }
   kbd, .kbd-hint { display: none; }
   .readout { grid-template-columns: 1fr; }
   .reset-label { display: none; }
-  .stepnav-inner { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .stepnav button { flex: none; }
+  .code-top .btn-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .stepnav-inner { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex-basis: 100%; }
+  .stepnav-inner button { flex: none; }
 }
+@media (max-width: 1500px) { .stepnav-inner button { padding: 8px 6px; } }
 @media (prefers-reduced-motion: reduce) { .view { animation: none; } .progress span { transition: none; } }
 </style>
 </head>
@@ -489,7 +503,7 @@ footer.edu-foot a { color: var(--ink); }
   </div>
 </header>
 <div class="stepbar">
-  <nav class="stepnav" aria-label="steps"><div class="stepnav-inner" id="stepNav"></div></nav>
+  <div class="stepnav"><div class="stepnav-row"><nav class="stepnav-inner" id="stepNav" aria-label="steps"></nav><div class="code-top" id="codeTop"></div></div></div>
   <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
 </div>
 <main id="main" data-screen="start" data-step="1" data-total="6" data-lang="pl" data-done=""></main>
@@ -641,7 +655,7 @@ const T = {
     // ai
     a_h: 'AI też jest usługą za API',
     a_lead: 'Model AI działa na serwerach OpenAI. Wysyłasz mu tekst, on odsyła tekst i rachunek w tokenach. Takie API jest płatne, więc wymaga tajnego klucza. Klucz nie może być w kodzie strony, bo każdy mógłby go skopiować. Dlatego zapytanie idzie przez pośrednika. Pośrednik sprawdza kod zajęć, który dostajesz od prowadzącego, i dopiero wtedy dokłada klucz po swojej stronie.',
-    a_todo0: 'Wpisz kod zajęć od prowadzącego i kliknij „Sprawdź kod”.',
+    a_todo0: 'Wpisz kod zajęć od prowadzącego w menu na górze i kliknij „Sprawdź”.',
     a_todo1: 'Zadaj pytanie i wyślij. Sprawdź, ile tokenów kosztowało zapytanie i odpowiedź.',
     a_todo2: 'Zmień styl odpowiedzi i wyślij to samo pytanie. Zobacz, jak zmieniła się instrukcja w zapytaniu i sama odpowiedź.',
     a_f1: '<b>Przeglądarka</b><br>wysyła pytanie i kod zajęć, bez klucza', a_f2: '<b>Pośrednik</b><br>sprawdza kod i dokłada tajny klucz', a_f3: '<b>OpenAI</b><br>model pisze odpowiedź', a_f4: '<b>Odpowiedź</b><br>tekst i rachunek w tokenach',
@@ -661,7 +675,7 @@ const T = {
     a_sugg: 'Podpowiedzi:', a_s1: 'Do czego firmy używają API?', a_s2: 'Czym jest kurs średni NBP?', a_s3: 'Jak powstaje prognoza pogody?',
     reqBody: 'Treść zapytania (to wysyła przeglądarka)', reqHeaders: 'Nagłówki',
     noAuth: 'Authorization: brak – klucz OpenAI dokłada pośrednik',
-    code: 'Kod zajęć', codePh: 'kod od prowadzącego', codeCheck: 'Sprawdź kod', codeChecking: 'Sprawdzam…', codeOk: 'kod przyjęty', codeBad: 'nieprawidłowy kod zajęć', codeEmpty: 'wpisz kod',
+    code: 'Kod zajęć', codePh: 'kod od prowadzącego', codeCheck: 'Sprawdź kod', codeCheckShort: 'Sprawdź', codeChecking: 'Sprawdzam…', codeOk: 'kod przyjęty', codeBad: 'nieprawidłowy kod zajęć', codeEmpty: 'wpisz kod', codeGoTop: 'Wpisz kod w menu na górze', codeHintTop: 'Pole „Kod zajęć” jest w menu na samej górze strony. Kod dostajesz od prowadzącego. Bez niego pośrednik odrzuci zapytanie do AI (błąd 401).',
     codeHint: 'Kod dostajesz od prowadzącego. Bez niego pośrednik odrzuci zapytanie do AI (błąd 401).', classUsage: 'Zapytania całej klasy dziś: {calls} z {limit}.', needCode: 'Najpierw wpisz i sprawdź kod zajęć.', noCodeYet: '(jeszcze brak)',
     cachedNote: 'odpowiedź z pamięci pośrednika: to samo pytanie już padło, więc nic nie kosztowała',
     answer: 'Odpowiedź modelu', tokensIn: 'tokeny pytania', tokensOut: 'tokeny odpowiedzi',
@@ -796,7 +810,7 @@ const T = {
     weekend: 'weekend', weekday: 'working day',
     a_h: 'AI is a service behind an API too',
     a_lead: 'An AI model runs on OpenAI\'s servers. You send it text; it sends back text and a bill in tokens. Such an API is paid, so it needs a secret key. The key can\'t sit in the page\'s code, because anyone could copy it. That is why the request goes through a proxy. The proxy checks the class code you get from your trainer and only then adds the key on its side.',
-    a_todo0: 'Type the class code from your trainer and click "Check code".',
+    a_todo0: 'Type the class code from your trainer in the top menu and click "Check".',
     a_todo1: 'Ask a question and send it. Check how many tokens the question and the answer cost.',
     a_todo2: 'Change the answer style and send the same question. See how the instruction in the request and the answer changed.',
     a_f1: '<b>Browser</b><br>sends the question and class code, no key', a_f2: '<b>Proxy</b><br>checks the code and adds the secret key', a_f3: '<b>OpenAI</b><br>the model writes the answer', a_f4: '<b>Response</b><br>text and a bill in tokens',
@@ -816,7 +830,7 @@ const T = {
     a_sugg: 'Suggestions:', a_s1: 'What do companies use APIs for?', a_s2: 'What is the NBP mid exchange rate?', a_s3: 'How is a weather forecast made?',
     reqBody: 'Request body (this is what the browser sends)', reqHeaders: 'Headers',
     noAuth: 'Authorization: none – the proxy adds the OpenAI key',
-    code: 'Class code', codePh: 'code from your trainer', codeCheck: 'Check code', codeChecking: 'Checking…', codeOk: 'code accepted', codeBad: 'wrong class code', codeEmpty: 'type the code',
+    code: 'Class code', codePh: 'code from your trainer', codeCheck: 'Check code', codeCheckShort: 'Check', codeChecking: 'Checking…', codeOk: 'code accepted', codeBad: 'wrong class code', codeEmpty: 'type the code', codeGoTop: 'Enter the code in the top menu', codeHintTop: 'The “Class code” field is in the menu at the very top of the page. You get the code from your trainer. Without it the proxy rejects the AI request (error 401).',
     codeHint: 'You get the code from your trainer. Without it the proxy rejects the AI request (error 401).', classUsage: 'Requests by the whole class today: {calls} of {limit}.', needCode: 'First type and check the class code.', noCodeYet: '(not yet)',
     cachedNote: 'answer from the proxy\'s memory: this exact question was asked before, so it cost nothing',
     answer: 'Model answer', tokensIn: 'question tokens', tokensOut: 'answer tokens',
@@ -970,18 +984,26 @@ function todoBox(step, keys) {
   </div>`;
 }
 function docsBlock(keys) {
-  return `<div class="field docs" data-docs="${keys.join(',')}"><span class="label">${t('docs')}</span>
+  return `<div class="field docs docs-end" data-docs="${keys.join(',')}"><span class="label">${t('docs')}</span>
     <div class="row">${keys.map(k => `<a class="doc-link" data-doc="${k}" href="${DOCS[k][lang]}" target="_blank" rel="noopener">${ic('book-open')}<span>${t('doc_' + k)}</span>${ic('external-link')}<span class="sr-only"> ${t('newTab')}</span></a>`).join('')}</div>
     <p class="hint" style="margin:6px 0 0">${t('docsHint')}</p></div>`;
 }
+let codeDraft = null;
+function codeTop() {
+  const ok = codeVerified();
+  const val = codeDraft !== null ? codeDraft : classCode;
+  return `<label for="classCode">${t('code')}</label>
+    <input class="input" id="classCode" type="text" autocomplete="off" spellcheck="false" value="${esc(val)}" placeholder="${t('code').toLowerCase()}" title="${t('codePh')}" data-code-ok="${ok}">
+    <button type="button" class="${ok ? 'btn-ghost' : 'edu-btn'} btn-sm" data-act="code-check" ${busy.code ? 'disabled' : ''}>${ic('shield-check')} <span class="btn-txt">${busy.code ? t('codeChecking') : t('codeCheckShort')}</span></button>
+    ${ok ? `<span class="edu-chip chip-green" data-code-state="ok" title="${esc(classUsage ? t('classUsage', classUsage) : t('codeOk'))}">${ic('circle-check')} <span class="sr-txt">${t('codeOk')}</span></span>` : (codeMsg ? `<span class="edu-chip chip-red" data-code-state="bad" role="status" title="${esc(codeMsg)}">${ic('circle-x')} <span class="sr-txt">${esc(codeMsg)}</span></span>` : '')}`;
+}
+// In the labs: only the code state, the field itself lives in the top bar.
 function codeCard() {
   const ok = codeVerified();
   return `<div class="field docs" id="codeBox" data-code-ok="${ok}">
-    <label for="classCode">${t('code')}</label>
-    <div class="row"><input class="input" id="classCode" type="text" autocomplete="off" spellcheck="false" style="max-width:240px;font-family:var(--font-mono)" value="${esc(classCode)}" placeholder="${t('codePh')}">
-      <button type="button" class="${ok ? 'btn-ghost' : 'edu-btn'} btn-sm" data-act="code-check" ${busy.code ? 'disabled' : ''}>${ic('shield-check')} ${busy.code ? t('codeChecking') : t('codeCheck')}</button>
-      ${ok ? `<span class="edu-chip chip-green" data-code-state="ok">${ic('circle-check')} ${t('codeOk')}</span>` : (codeMsg ? `<span class="edu-chip chip-red" data-code-state="bad" role="status">${ic('circle-x')} ${esc(codeMsg)}</span>` : '')}</div>
-    <p class="hint" style="margin:6px 0 0">${ok && classUsage ? t('classUsage', classUsage) : t('codeHint')}</p></div>`;
+    <span class="label">${t('code')}</span>
+    <div class="code-note">${ok ? `<span class="edu-chip chip-green">${ic('circle-check')} ${t('codeOk')}</span>` : `${codeMsg ? `<span class="edu-chip chip-red">${ic('circle-x')} ${esc(codeMsg)}</span>` : ''}<button type="button" class="btn-ghost btn-sm" data-act="code-focus">${ic('arrow-up')} ${t('codeGoTop')}</button>`}</div>
+    <p class="hint" style="margin:6px 0 0">${ok && classUsage ? t('classUsage', classUsage) : t('codeHintTop')}</p></div>`;
 }
 const maskCode = () => classCode ? '•'.repeat(Math.min(classCode.length, 10)) : t('noCodeYet');
 const aiFailText = l => l.full ? l.msg : t('aiErr', { msg: l.msg });
@@ -1034,6 +1056,10 @@ function renderChrome() {
   document.getElementById('skip').textContent = t('skip');
   document.querySelectorAll('#langSeg button').forEach(b => { const on = b.dataset.lang === lang; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
   document.getElementById('langSeg').setAttribute('aria-label', lang === 'pl' ? 'Język' : 'Language');
+  const $code = document.getElementById('codeTop');
+  const typing = document.activeElement && document.activeElement.id === 'classCode' ? document.activeElement.selectionStart : null;
+  $code.innerHTML = codeTop();
+  if (typing !== null) { const i = document.getElementById('classCode'); i.focus({ preventScroll: true }); i.setSelectionRange(typing, typing); }
   $reset.innerHTML = resetAsking
     ? `<span class="reset-q">${t('resetQ')}</span><button type="button" class="btn-ghost btn-sm" data-act="reset-yes">${t('yes')}</button><button type="button" class="btn-ghost btn-sm" data-act="reset-no">${t('no')}</button>`
     : `<button type="button" class="btn-ghost btn-sm" data-act="reset-ask" title="${t('reset')}">${ic('rotate-ccw')}<span class="reset-label">${t('reset')}</span></button>`;
@@ -1117,13 +1143,13 @@ function viewWeather() {
         <div class="card" id="lab-weather" data-status="${busy.weather ? 'loading' : (w.last ? (w.last.code === 200 ? 'ok' : 'error') : 'idle')}" data-city="${w.city}" data-fields="${w.fields.join(',')}" data-url="${esc(urlString(u))}" data-http="${w.last ? w.last.code : ''}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-blue">${ic('cloud-sun')}</span><h3>${t('lab')}: Open-Meteo</h3></span><span class="edu-chip chip-blue">GET</span></div>
           <div class="card-body">
-            ${docsBlock(['weather'])}
             <div class="field"><span class="label">${t('city')}</span><div class="pills" role="group">${CITIES.map(c => `<button type="button" class="pill" data-city="${c.id}" aria-pressed="${c.id === w.city}">${t('city_' + c.id)}</button>`).join('')}</div></div>
             <div class="field"><span class="label">${t('fields')}</span><div class="pills">${WX_FIELDS.map(f => `<label class="check"><input type="checkbox" data-field="${f.id}" ${w.fields.includes(f.id) ? 'checked' : ''}>${t('f_' + f.id)}</label>`).join('')}</div></div>
             <div class="subhead">${t('request')}</div>
             <div class="url" id="wxUrl">${urlHtml(u, prev)}</div>
             <div class="legend"><span class="edu-chip chip-blue">${t('lg_host')}</span><span class="edu-chip tone-grape">${t('lg_path')}</span><span class="edu-chip chip-green">${t('lg_param')}</span></div>
             ${w.fields.length === 0 ? `<p class="callout tone-red edu-block" style="margin-top:12px" role="status">${t('pickField')}</p>` : ''}
+            ${docsBlock(['weather'])}
           </div>
           <div class="card-foot"><button type="button" class="${primarySend ? 'edu-btn' : 'btn-ghost'}" data-act="wx-send" ${canSend ? '' : 'disabled'}>${ic('send')} ${busy.weather ? t('sending') : t('send')}</button><span class="hint">${w.last ? t('timeMs', { ms: w.last.ms }) : ''}</span></div>
         </div>
@@ -1179,7 +1205,6 @@ function viewNbp() {
         <div class="card" id="lab-nbp" data-status="${busy.nbp ? 'loading' : (l ? (l.code === 200 ? 'ok' : 'error') : 'idle')}" data-currency="${n.currency}" data-mode="${n.mode}" data-date="${n.date}" data-url="${esc(urlString(u))}" data-http="${l ? l.code : ''}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-green">${ic('banknote')}</span><h3>${t('lab')}: API NBP</h3></span><span class="edu-chip chip-blue">GET</span></div>
           <div class="card-body">
-            ${docsBlock(['nbp'])}
             <div class="grid2">
               <div class="field"><label for="nbpCur">${t('currency')}</label><select class="input" id="nbpCur">${CURRENCIES.map(c => `<option value="${c}" ${c === n.currency ? 'selected' : ''}>${c} – ${t('cur_' + c)}</option>`).join('')}</select></div>
               <div class="field"><span class="label">${t('mode')}</span><div class="edu-seg" role="group"><button type="button" data-mode="latest" class="${n.mode === 'latest' ? 'active' : ''}" aria-pressed="${n.mode === 'latest'}">${t('m_latest')}</button><button type="button" data-mode="date" class="${n.mode === 'date' ? 'active' : ''}" aria-pressed="${n.mode === 'date'}">${t('m_date')}</button></div></div>
@@ -1188,6 +1213,7 @@ function viewNbp() {
             <div class="subhead">${t('request')}</div>
             <div class="url">${urlHtml(u)}</div>
             <div class="legend"><span class="edu-chip chip-blue">${t('lg_host')}</span><span class="edu-chip tone-grape">${t('lg_path')}</span><span class="edu-chip chip-green">${t('lg_param')}</span></div>
+            ${docsBlock(['nbp'])}
           </div>
           <div class="card-foot"><button type="button" class="${isDone('nbp') ? 'btn-ghost' : 'edu-btn'}" data-act="nbp-send" ${busy.nbp ? 'disabled' : ''}>${ic('send')} ${busy.nbp ? t('sending') : t('send')}</button><span class="hint">${l ? t('timeMs', { ms: l.ms }) : ''}</span></div>
         </div>
@@ -1224,7 +1250,6 @@ function viewAi() {
         <div class="card" id="lab-ai" data-status="${busy.ai ? 'loading' : (l ? (l.code === 200 ? 'ok' : 'error') : 'idle')}" data-style="${a.style}" data-http="${l ? l.code : ''}" data-code-ok="${ok}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-grape">${ic('bot')}</span><h3>${t('lab')}: OpenAI</h3></span><span class="edu-chip chip-blue">POST</span></div>
           <div class="card-body">
-            ${docsBlock(['ai'])}
             ${codeCard()}
             <div class="field"><label for="aiQ">${t('question')}</label><textarea class="input" id="aiQ" rows="2">${esc(q)}</textarea>
               <div class="row" style="margin-top:8px"><span class="hint">${t('a_sugg')}</span>${[1, 2, 3].map(i => `<button type="button" class="btn-ghost btn-sm" data-sugg="${i}">${t('a_s' + i)}</button>`).join('')}</div></div>
@@ -1233,6 +1258,7 @@ function viewAi() {
             <pre class="code" id="aiHeaders">Content-Type: application/json\nX-Class-Code: ${esc(maskCode())}\n${esc(t('noAuth'))}</pre>
             <div class="subhead">${t('reqBody')}</div>
             <pre class="code" id="aiBodyPre">${jsonHtml(body, ['content'])}</pre>
+            ${docsBlock(['ai'])}
           </div>
           <div class="card-foot"><button type="button" class="${isDone('ai') || !ok ? 'btn-ghost' : 'edu-btn'}" data-act="ai-send" ${busy.ai || !ok ? 'disabled' : ''}>${ic('send')} ${busy.ai ? t('sending') : t('send')}</button><span class="hint">${ok ? `<span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>` : t('needCode')}</span></div>
         </div>
@@ -1272,7 +1298,6 @@ function viewCombine() {
         <div class="card" id="lab-combine" data-status="${busy.combine ? 'loading' : 'idle'}" data-use-wx="${c.useWx}" data-use-nbp="${c.useNbp}" data-city="${c.city}" data-currency="${c.currency}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-yellow">${ic('link')}</span><h3>${t('lab')}: ${t('nav_combine')}</h3></span></div>
           <div class="card-body">
-            ${docsBlock(['weather', 'nbp', 'ai'])}
             ${codeCard()}
             <div class="grid2">
               <div class="field"><label for="cCity">${t('city')}</label><select class="input" id="cCity">${CITIES.map(x => `<option value="${x.id}" ${x.id === c.city ? 'selected' : ''}>${t('city_' + x.id)}</option>`).join('')}</select></div>
@@ -1281,6 +1306,7 @@ function viewCombine() {
             <div class="pills" style="margin-bottom:16px"><label class="check"><input type="checkbox" id="cWx" ${c.useWx ? 'checked' : ''}>${ic('cloud-sun')} ${t('useWx')}</label><label class="check"><input type="checkbox" id="cNbp" ${c.useNbp ? 'checked' : ''}>${ic('banknote')} ${t('useNbp')}</label></div>
             <div class="subhead">${t('prompt')}</div>
             <pre class="code" id="cPrompt">${esc(preview)}</pre>
+            ${docsBlock(['weather', 'nbp', 'ai'])}
           </div>
           <div class="card-foot"><button type="button" class="${isDone('combine') || !ok ? 'btn-ghost' : 'edu-btn'}" data-act="combine-run" ${busy.combine || !ok ? 'disabled' : ''}>${ic('send')} ${busy.combine ? t('fetchingData') : t('run')}</button><span class="hint">${ok ? '' : t('needCode')}</span></div>
         </div>
@@ -1404,11 +1430,12 @@ async function callAi(body) {
 }
 async function checkCode() {
   const inp = document.getElementById('classCode');
-  const code = (inp ? inp.value : classCode).trim();
+  const code = (inp ? inp.value : (codeDraft ?? classCode)).trim();
   if (!code) { codeMsg = t('codeEmpty'); render({ keepScroll: true }); return; }
   busy.code = true; render({ keepScroll: true });
   const r = await timedFetch(AI_URL + '/status', { headers: { 'X-Class-Code': code } });
   busy.code = false;
+  codeDraft = null;
   if (r.code === 200 && r.body && r.body.ok) { saveCode(code, true); codeMsg = ''; classUsage = { calls: r.body.calls, limit: r.body.limit }; }
   else { saveCode(code, false); codeMsg = r.code === 401 ? t('codeBad') : (r.code === 0 ? t('stNet') : t('stErr', { code: r.code })); }
   render({ keepScroll: true });
@@ -1484,6 +1511,7 @@ document.addEventListener('click', e => {
     else if (a === 'reset-yes') { resetAsking = false; state = freshState(); save(); go('start'); }
     else if (a === 'play') playAnalogy();
     else if (a === 'code-check') checkCode();
+    else if (a === 'code-focus') { window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); const i = document.getElementById('classCode'); if (i) i.focus({ preventScroll: true }); }
     else if (a === 'wx-send') sendWeather();
     else if (a === 'nbp-send') sendNbp();
     else if (a === 'ai-send') sendAi();
@@ -1520,6 +1548,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   const el = e.target;
+  if (el.id === 'classCode') { codeDraft = el.value; return; }
   if (el.id === 'aiQ') {
     state.ai.question = el.value; save();
     const pre = document.getElementById('aiBodyPre');
