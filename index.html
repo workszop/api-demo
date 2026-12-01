@@ -326,6 +326,7 @@ main { padding: 0; }
 .link.on { background: var(--yellow); color: var(--on-primary); border-color: var(--yellow); }
 .chain-h { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px; }
 .pair { align-items: start; }
+.res-json { max-height: 340px; overflow: auto; }
 .pair > #ai-answer { position: sticky; top: 72px; }
 .chain-h.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .chain-h .link:not(:last-child)::after { content: "→"; top: 50%; left: 100%; transform: translate(6px, -50%); }
@@ -675,7 +676,7 @@ const T = {
     a_sugg: 'Podpowiedzi:', a_s1: 'Do czego firmy używają API?', a_s2: 'Czym jest kurs średni NBP?', a_s3: 'Jak powstaje prognoza pogody?',
     reqBody: 'Treść zapytania (to wysyła przeglądarka)', reqHeaders: 'Nagłówki',
     noAuth: 'Authorization: brak – klucz OpenAI dokłada pośrednik',
-    code: 'Kod zajęć', codePh: 'kod od prowadzącego', codeCheck: 'Sprawdź kod', codeCheckShort: 'Sprawdź', codeChecking: 'Sprawdzam…', codeOk: 'kod przyjęty', codeBad: 'nieprawidłowy kod zajęć', codeEmpty: 'wpisz kod', codeGoTop: 'Wpisz kod w menu na górze', codeHintTop: 'Pole „Kod zajęć” jest w menu na samej górze strony. Kod dostajesz od prowadzącego. Bez niego pośrednik odrzuci zapytanie do AI (błąd 401).',
+    code: 'Kod zajęć', codePh: 'kod od prowadzącego', codeCheck: 'Sprawdź kod', codeCheckShort: 'Sprawdź', codeChecking: 'Sprawdzam…', codeOk: 'kod przyjęty', codeBad: 'nieprawidłowy kod zajęć', codeEmpty: 'wpisz kod', resJson: 'Cała odpowiedź w JSON (to przysłał serwer)', codeGoTop: 'Wpisz kod w menu na górze', codeHintTop: 'Pole „Kod zajęć” jest w menu na samej górze strony. Kod dostajesz od prowadzącego. Bez niego pośrednik odrzuci zapytanie do AI (błąd 401).',
     codeHint: 'Kod dostajesz od prowadzącego. Bez niego pośrednik odrzuci zapytanie do AI (błąd 401).', classUsage: 'Zapytania całej klasy dziś: {calls} z {limit}.', needCode: 'Najpierw wpisz i sprawdź kod zajęć.', noCodeYet: '(jeszcze brak)',
     cachedNote: 'odpowiedź z pamięci pośrednika: to samo pytanie już padło, więc nic nie kosztowała',
     answer: 'Odpowiedź modelu', tokensIn: 'tokeny pytania', tokensOut: 'tokeny odpowiedzi',
@@ -830,7 +831,7 @@ const T = {
     a_sugg: 'Suggestions:', a_s1: 'What do companies use APIs for?', a_s2: 'What is the NBP mid exchange rate?', a_s3: 'How is a weather forecast made?',
     reqBody: 'Request body (this is what the browser sends)', reqHeaders: 'Headers',
     noAuth: 'Authorization: none – the proxy adds the OpenAI key',
-    code: 'Class code', codePh: 'code from your trainer', codeCheck: 'Check code', codeCheckShort: 'Check', codeChecking: 'Checking…', codeOk: 'code accepted', codeBad: 'wrong class code', codeEmpty: 'type the code', codeGoTop: 'Enter the code in the top menu', codeHintTop: 'The “Class code” field is in the menu at the very top of the page. You get the code from your trainer. Without it the proxy rejects the AI request (error 401).',
+    code: 'Class code', codePh: 'code from your trainer', codeCheck: 'Check code', codeCheckShort: 'Check', codeChecking: 'Checking…', codeOk: 'code accepted', codeBad: 'wrong class code', codeEmpty: 'type the code', resJson: 'Full response as JSON (what the server sent)', codeGoTop: 'Enter the code in the top menu', codeHintTop: 'The “Class code” field is in the menu at the very top of the page. You get the code from your trainer. Without it the proxy rejects the AI request (error 401).',
     codeHint: 'You get the code from your trainer. Without it the proxy rejects the AI request (error 401).', classUsage: 'Requests by the whole class today: {calls} of {limit}.', needCode: 'First type and check the class code.', noCodeYet: '(not yet)',
     cachedNote: 'answer from the proxy\'s memory: this exact question was asked before, so it cost nothing',
     answer: 'Model answer', tokensIn: 'question tokens', tokensOut: 'answer tokens',
@@ -1267,6 +1268,7 @@ function viewAi() {
           ${busy.ai ? `<div class="answer loading">${t('sending')}</div>` : l ? (l.code === 200 ? `<div class="answer" id="aiAnswer">${esc(l.text)}</div>
             <div class="readout" style="margin-top:12px" id="aiUsage" data-in="${l.usage.in}" data-out="${l.usage.out}"><span><b>${l.usage.in}</b>${t('tokensIn')}</span><span><b>${l.usage.out}</b>${t('tokensOut')}</span></div>
             <p class="hint" style="margin-top:10px">${esc(t('st_' + l.style))} · ${t('timeMs', { ms: l.ms })} · model: ${esc(l.model)}${l.cached ? ' · ' + t('cachedNote') : ''}</p>` : `<p class="callout tone-red edu-block" role="status">${esc(aiFailText(l))}</p>`) : `<p class="empty">${t('noResp')}</p>`}
+          ${!busy.ai && l && l.body ? `<div class="subhead">${t('resJson')}</div><pre class="code res-json" id="aiResJson">${jsonHtml(l.body, ['content', 'prompt_tokens', 'completion_tokens'])}</pre>` : ''}
         </div></div>
       </div>
     </div></section>
@@ -1422,11 +1424,11 @@ async function callAi(body) {
   const b = r.body && typeof r.body === 'object' ? r.body : null;
   if (b && b.api_demo) classUsage = { calls: b.api_demo.calls, limit: b.api_demo.limit };
   const text = b && b.choices && b.choices[0] && b.choices[0].message ? (b.choices[0].message.content || '').trim() : '';
-  if (r.code === 200 && text) return { code: 200, text, ms: r.ms, model: b.model || body.model, cached: !!(b.api_demo && b.api_demo.cached), usage: { in: b.usage ? b.usage.prompt_tokens : 0, out: b.usage ? b.usage.completion_tokens : 0 } };
+  if (r.code === 200 && text) return { code: 200, text, body: b, ms: r.ms, model: b.model || body.model, cached: !!(b.api_demo && b.api_demo.cached), usage: { in: b.usage ? b.usage.prompt_tokens : 0, out: b.usage ? b.usage.completion_tokens : 0 } };
   if (r.code === 401) { saveCode(classCode, false); codeMsg = t('codeBad'); return { code: 401, msg: t('codeBad') + '. ' + t('needCode'), full: true, ms: r.ms }; }
   if (r.code === 429) { if (b) classUsage = { calls: b.calls, limit: b.limit }; return { code: 429, msg: t('limitHit', { limit: b ? b.limit : '' }), full: true, ms: r.ms }; }
   const msg = r.code === 0 ? t('stNet') : (b && b.error ? String(b.detail || b.error).slice(0, 140) : 'HTTP ' + r.code);
-  return { code: r.code || 0, msg, ms: r.ms };
+  return { code: r.code || 0, msg, body: b, ms: r.ms };
 }
 async function checkCode() {
   const inp = document.getElementById('classCode');
