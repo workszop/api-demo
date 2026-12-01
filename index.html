@@ -1,0 +1,1522 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Jak działa API: zapytaj prawdziwe serwisy o pogodę, kurs walut NBP i odpowiedź AI, i zobacz, co dzieje się po drodze.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+  @keyframes boot-reveal { to { visibility: visible; } }
+  html:not(.app-ready) body { visibility: hidden; animation: boot-reveal 0s 4s forwards; }
+  @media print { html:not(.app-ready) body { visibility: visible; animation: none; } }
+</style>
+<noscript><style>html:not(.app-ready) body { visibility: visible; animation: none; }</style></noscript>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=1">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
+<meta name="theme-color" content="#FFD500">
+<title>Jak działa API – edulab</title>
+<style>
+/* ============================================================
+   edulab - Colors & Type foundation
+   Fonts (Outfit, IBM Plex Sans, Roboto Mono) load from Google Fonts
+   via the <link> tags in tokens/head.html - paste that into <head>.
+   No @import here: it chains requests and blocks rendering.
+   ============================================================ */
+
+:root {
+  /* ---- Brand fonts ---- */
+  --font-display: 'Outfit', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-sans:    'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono:    'Roboto Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* ============================================================
+     RAW COLOR TOKENS
+     ============================================================ */
+
+  /* Paper - page background is white; the stone steps are bands / wells.
+     Warm neutral grey (no yellow cast) so yellow and the colour blocks stay the
+     loudest thing on the page. Stone v2 (2026-10-10) replaced the cream sand
+     (#FBF7E6 / #F5EDCB), which at 1.07:1 on white did not read as a surface. */
+  --paper:    #FFFFFF;   /* page background (white)                       */
+  --paper-2:  #F5F3F0;   /* stone band: alternating sections, card heads   */
+  --paper-3:  #EAE6E0;   /* deepest stone: wells, table heads, bar tracks  */
+  --surface:  #FFFFFF;   /* cards & sheets                                */
+
+  /* Ink - warm near-black text & lines */
+  --ink:      #1C1917;   /* primary text                                    */
+  --ink-2:    #44403C;   /* secondary text, 10.3:1 on white                 */
+  --ink-3:    #625B53;   /* muted / placeholder: >= 4.5:1 on every paper step */
+  --line:     #E0DBD3;   /* hairline: dividers, table rows, card heads      */
+  --line-2:   #C9C2B7;   /* stronger: card contours, section rules          */
+  --line-strong: #857C69;/* control boundaries (inputs, ghost buttons,
+                            answer options): >= 3:1 on paper steps (WCAG 1.4.11) */
+
+  /* ---- Brand: Yellow main · Blue + Green secondary · Red danger ----
+     Plain saturated colours. The base colour (--blue) is for large fills,
+     illustrations and large text (>= 24px, or 19px bold). "-soft" is the
+     solid fill for chips and panels that carry small text: it is the
+     AA shade (= "-600"), so its "-ink" (white; dark ink on yellow) reaches
+     4.5:1. A colour used AS text goes only on white and uses "-600".
+     Never colour-on-colour (no green text on green).
+     Gate: python3 scripts/check-contrast.py */
+
+  /* Yellow - primary (buttons, progress, values on dark panels) */
+  --yellow:      #FFD500;
+  --yellow-600:  #F0C800;  /* hover / press          */
+  --yellow-soft: #FFD500;  /* chip / panel fill      */
+  --yellow-ink:  #1C1917;  /* text on yellow         */
+
+  /* Blue - secondary (panels, chips, correct / selected state) */
+  --blue:      #1E8FC2;
+  --blue-600:  #177AA8;
+  --blue-soft: #177AA8;   /* = blue-600, white text 4.8:1 */
+  --blue-ink:  #FFFFFF;
+
+  /* Green - secondary support (chips, success) */
+  --green:      #00A651;
+  --green-600:  #078342;  /* hover / press, AA text shade */
+  --green-soft: #078342;  /* = green-600, white text 4.9:1 */
+  --green-ink:  #FFFFFF;
+
+  /* Red - danger / important / wrong (use sparingly) */
+  --red:      #E5322D;
+  --red-600:  #C92823;
+  --red-soft: #C92823;   /* = red-600, white text 5.5:1 */
+  --red-ink:  #FFFFFF;
+
+  /* Grape - 5th category tone (colour-coded groups), from the play palette */
+  --grape:      #7A5AC2;
+  --grape-soft: #7A5AC2;  /* white text 5.2:1 */
+  --grape-ink:  #FFFFFF;
+
+  /* Legacy role aliases - older edulab apps use these names */
+  --marigold: var(--yellow); --marigold-600: var(--yellow-600); --marigold-soft: var(--yellow-soft); --marigold-ink: var(--yellow-ink);
+  --teal:     var(--blue);   --teal-600:     var(--blue-600);   --teal-soft:     var(--blue-soft);   --teal-ink:     var(--blue-ink);
+  --sky:      var(--green);                                     --sky-soft:      var(--green-soft);  --sky-ink:      var(--green-ink);
+  --coral:    var(--red);    --coral-600:    var(--red-600);    --coral-soft:    var(--red-soft);    --coral-ink:    var(--red-ink);
+
+  /* Play palette - subject/category colours in the kids app */
+  --play-sun:    #FFD500;
+  --play-grass:  #00A651;
+  --play-berry:  #C6478B;
+  --play-grape:  #7A5AC2;
+  --play-sky:    #1E8FC2;
+  --play-coral:  #E5322D;
+
+  /* ---- Semantic ---- */
+  --success:      #00A651;  --success-soft: #078342;  --success-ink: #FFFFFF;
+  --warning:      #FFD500;  --warning-soft: #FFD500;  --warning-ink: #1C1917;
+  --danger:       #E5322D;  --danger-soft:  #C92823;  --danger-ink:  #FFFFFF;
+  --info:         #1E8FC2;  --info-soft:    #177AA8;  --info-ink:    #FFFFFF;
+
+  /* ---- Functional aliases ---- */
+  --bg:        var(--paper);
+  --fg:        var(--ink);
+  --fg-muted:  var(--ink-2);
+  --primary:   var(--yellow);
+  --on-primary:#1C1917;      /* dark text on yellow */
+  /* White gap + ink band: >= 3:1 on paper, sand, yellow and every chip fill.
+     Pair with `outline: 3px solid transparent` so forced-colours mode still shows focus. */
+  --focus-ring: 0 0 0 2px var(--paper), 0 0 0 5px var(--ink);
+  /* Range-slider track */
+  --track: color-mix(in srgb, var(--ink) 24%, transparent);
+
+  /* ============================================================
+     SPACING  (4pt base)
+     ============================================================ */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+  --sp-12: 48px; --sp-16: 64px; --sp-20: 80px; --sp-24: 96px;
+
+  /* ---- Radii (friendly, generous) ---- */
+  /* Page gutter (user decision 2026-11-07): content ~70% of the viewport on wide screens
+     (15% margin each side from ~1280px), never squeezed below 900px, 16-72px on phones/tablets.
+     Every full-width band, header row, page head and footer pads its content with it. */
+  --gutter: max(clamp(16px, 4vw, 72px), min(15vw, calc((100vw - 900px) / 2)));
+  --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
+
+  /* ---- Elevation - warm, low, soft ---- */
+  --shadow-sm: 0 1px 2px rgba(33,30,26,.10), 0 2px 6px rgba(33,30,26,.06);
+  --shadow-md: 0 6px 18px rgba(33,30,26,.12), 0 1px 3px rgba(33,30,26,.08);
+  --shadow-lg: 0 16px 40px rgba(33,30,26,.12), 0 3px 8px rgba(33,30,26,.06);
+  --shadow-primary:  0 8px 22px color-mix(in srgb, var(--yellow) 30%, transparent);
+  --shadow-marigold: var(--shadow-primary);   /* legacy alias */
+
+  /* ============================================================
+     TYPE SCALE (semantic sizes)
+     ============================================================ */
+  --display-font:  clamp(48px, 6vw, 72px);
+  --h1: 44px; --h2: 33px; --h3: 25px; --h4: 19px;
+  --body-lg: 18px; --body: 16px; --body-sm: 14px;
+  --caption: 13px; --overline: 12px;
+}
+
+/* ============================================================
+   SEMANTIC ELEMENT STYLES
+   Apply via element selectors or .edu-prose wrapper.
+   Element defaults are wrapped in :where(.edu) (zero specificity) so any
+   single class wins: <p class="edu-overline">, <p class="edu-small">,
+   <h1 class="app-title"> keep their own font/size instead of the element default.
+   ============================================================ */
+
+.edu-display, :where(.edu) h1.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--display-font);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+:where(.edu) h1, .edu-h1 {
+  font-family: var(--font-display);
+  font-weight: 700; font-size: var(--h1);
+  line-height: 1.06; letter-spacing: -0.02em; color: var(--ink);
+}
+:where(.edu) h2, .edu-h2 {
+  font-family: var(--font-display);
+  font-weight: 700; font-size: var(--h2);
+  line-height: 1.12; letter-spacing: -0.015em; color: var(--ink);
+}
+:where(.edu) h3, .edu-h3 {
+  font-family: var(--font-display);
+  font-weight: 700; font-size: var(--h3);
+  line-height: 1.2; letter-spacing: -0.01em; color: var(--ink);
+}
+:where(.edu) h4, .edu-h4 {
+  font-family: var(--font-sans);
+  font-weight: 700; font-size: var(--h4);
+  line-height: 1.3; color: var(--ink);
+}
+:where(.edu) p, .edu-p, .edu-body {
+  font-family: var(--font-sans);
+  font-weight: 400; font-size: var(--body);
+  line-height: 1.6; color: var(--ink-2);
+}
+.edu-body-lg { font-family: var(--font-sans); font-size: var(--body-lg); line-height: 1.6; color: var(--ink-2); }
+.edu-small  { font-family: var(--font-sans); font-size: var(--body-sm); line-height: 1.5; color: var(--ink-2); }
+.edu-caption{ font-family: var(--font-sans); font-size: var(--caption); line-height: 1.45; color: var(--ink-3); }
+
+/* Overline - mono, tracked; functional labels only (never above page/section titles) */
+.edu-overline {
+  font-family: var(--font-mono);
+  font-weight: 500; font-size: var(--overline);
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink);
+}
+:where(.edu) code, .edu-mono {
+  font-family: var(--font-mono);
+  font-size: 0.92em; color: var(--ink);
+  background: var(--paper-3); padding: 0.12em 0.4em; border-radius: var(--r-xs);
+}
+
+/* Solid colour blocks (callouts, stat cards, chips): set background: var(--X-soft) and
+   color: var(--X-ink) on the block, add .edu-block, and every heading/paragraph inside
+   inherits that text colour instead of the default ink. */
+.edu-block, .edu-block h1, .edu-block h2, .edu-block h3, .edu-block h4, .edu-block p,
+.edu-block li, .edu-block small { color: inherit; }
+
+body.edu { background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+
+</style>
+<style>
+/* ─── Reset / base ─────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; min-height: 100vh; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+:focus-visible { outline: 3px solid transparent; outline-offset: 2px; box-shadow: var(--focus-ring); }
+.ic { width: 18px; height: 18px; flex: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ─── Top bar ──────────────────────────────────── */
+.edu-header { position: sticky; top: 0; z-index: 50; width: 100%; background: var(--paper); border-bottom: 1px solid var(--line-2); }
+.edu-header-inner { padding: 8px var(--gutter); display: flex; align-items: center; gap: 12px; }
+.edu-logo { width: 64px; height: 64px; display: block; margin-right: -6px; }
+.edu-wordmark { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -.02em; color: var(--ink); }
+.edu-app-title { margin: 0 auto 0 14px; padding-left: 14px; border-left: 1px solid var(--line-2);
+  font-family: var(--font-display); font-weight: 600; font-size: 38px; letter-spacing: -.02em; line-height: 1.1;
+  color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.top-controls { display: flex; align-items: center; gap: 10px; flex: none; }
+.edu-seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--paper-2); border-radius: var(--r-pill); }
+.edu-seg button { white-space: nowrap; border: none; background: transparent; padding: 7px 14px; border-radius: var(--r-pill); font-family: var(--font-sans); font-weight: 600; color: var(--ink-2); }
+.edu-seg button.active { background: var(--yellow); color: var(--yellow-ink); }
+.reset-box { display: flex; align-items: center; gap: 6px; }
+.reset-q { font-size: var(--body-sm); color: var(--ink-2); }
+
+/* step nav + progress */
+.stepnav { border-top: 1px solid var(--line); background: var(--paper); }
+.stepnav-inner { padding: 8px var(--gutter); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stepnav button { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; color: var(--ink-2);
+  padding: 8px 12px; border-radius: var(--r-pill); font-weight: 600; transition: background-color .15s; }
+.stepnav button:hover { background: var(--paper-2); }
+.stepnav button[aria-current="step"] { background: var(--yellow); color: var(--yellow-ink); }
+.stepnav .tick { width: 16px; height: 16px; color: var(--green-600); }
+.stepnav button[aria-current="step"] .tick { color: var(--yellow-ink); }
+.step-count { margin-left: auto; font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.progress { height: 5px; background: var(--paper-3); }
+.progress span { display: block; height: 100%; width: 0; background: var(--yellow); transition: width .4s ease; }
+
+/* ─── Layout ───────────────────────────────────── */
+main { padding: 0; }
+.view { animation: view-in .35s ease; }
+.no-anim .view { animation: none; }
+@keyframes view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.page-head { padding: 40px var(--gutter) 34px; text-align: left; }
+.view-title { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.1rem, 4.4vw, 3rem); letter-spacing: -.025em; line-height: 1.05; color: var(--ink); margin: 0 0 12px; }
+.edu-lead { font-size: 1.15rem; line-height: 1.6; color: var(--ink-2); margin: 0; }
+.sec { margin: 0; padding: 44px 0 52px; border-top: 1px solid var(--line); }
+.sec.stone { background: var(--paper-2); }
+.sec > .wrap { padding: 0 var(--gutter); }
+.sec-head { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.sec-head h2 { margin: 0; }
+.sec-head::after { content: ""; flex: 1; height: 1px; background: var(--line-2); }
+
+/* badges & tones */
+.badge { flex: none; width: 34px; height: 34px; border-radius: var(--r-sm); display: inline-grid; place-items: center; }
+.badge-lg { width: 46px; height: 46px; border-radius: var(--r-md); }
+.badge-lg .ic { width: 24px; height: 24px; }
+.tone-grape  { background: var(--grape-soft);  color: var(--grape-ink); }
+.tone-blue   { background: var(--blue-soft);   color: var(--blue-ink); }
+.tone-yellow { background: var(--yellow-soft); color: var(--yellow-ink); }
+.tone-green  { background: var(--green-soft);  color: var(--green-ink); }
+.tone-red    { background: var(--red-soft);    color: var(--red-ink); }
+.tone-ink    { background: var(--ink);         color: var(--paper); }
+.tone-stone  { background: var(--paper-3);     color: var(--ink); }
+.badge.tone-ink { color: var(--yellow); }
+.tile-h { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tile-h h3 { margin: 0; font-size: 18px; line-height: 1.3; }
+
+/* cards */
+.card { background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.card-head { padding: 14px 22px; background: var(--paper-2); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.card-head h3 { margin: 0; font-size: 20px; }
+.card-body { padding: 20px 22px; flex: 1; }
+.card-foot { padding: 14px 22px; border-top: 1px dashed var(--line-2); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.split { display: grid; grid-template-columns: minmax(20rem, 28rem) minmax(0, 1fr); gap: clamp(24px, 3vw, 44px); align-items: start; }
+.card-body p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+
+/* tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 10px; }
+.tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-md); padding: 12px 14px; }
+.tile h4 { font-family: var(--font-display); font-size: var(--body); line-height: 1.25; margin: 0; }
+.tile p { grid-column: 1 / -1; margin: 0; font-size: var(--body-sm); line-height: 1.45; color: var(--ink-2); }
+
+/* chain */
+.chain { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px; }
+.link { position: relative; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 10px 14px; font-size: var(--body-sm); line-height: 1.45; transition: background-color .2s, color .2s, border-color .2s; }
+.link b { font-family: var(--font-display); }
+.link:not(:last-child)::after { content: "↓"; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); line-height: 24px; font-family: var(--font-mono); font-weight: 500; color: var(--ink-2); }
+.link.on { background: var(--yellow); color: var(--on-primary); border-color: var(--yellow); }
+.chain-h { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px; }
+.chain-h .link:not(:last-child)::after { content: "→"; top: 50%; left: 100%; transform: translate(6px, -50%); }
+
+/* folds */
+details.more { background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-md); min-width: 0; margin-top: 14px; }
+details.more > summary { display: flex; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; padding: 10px 14px; font-family: var(--font-display); font-weight: 600; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: "+"; font-family: var(--font-mono); }
+details.more[open] > summary { border-bottom: 1px dashed var(--line-2); }
+details.more[open] > summary::after { content: "−"; }
+details.more > :not(summary) { margin: 10px 14px; font-size: var(--body-sm); line-height: 1.5; color: var(--ink-2); }
+dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; }
+dl.gloss dt { font-family: var(--font-mono); font-weight: 500; color: var(--ink); }
+dl.gloss dd { margin: 0; }
+
+/* callouts */
+.edu-block h3, .edu-block p, .edu-block li, .edu-block strong { color: inherit; }
+.todo { border-radius: var(--r-md); padding: 16px 20px; margin-bottom: 22px; }
+.todo h3 { margin: 0 0 8px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.todo ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.todo li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
+.todo li .ic { margin-top: 2px; }
+.todo li[data-done="true"] { text-decoration: line-through; text-decoration-thickness: 1px; }
+.callout { border-radius: var(--r-md); padding: 14px 18px; line-height: 1.5; }
+.callout p { margin: 0; }
+
+/* fields & buttons */
+.field { margin-bottom: 16px; }
+.field > .label, .field > label { display: block; margin-bottom: 8px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .1em; color: var(--ink); }
+.input, select.input, textarea.input { width: 100%; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font: inherit; background: var(--surface); color: var(--ink); }
+textarea.input { resize: vertical; min-height: 84px; line-height: 1.45; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); border-radius: var(--r-pill); padding: 8px 14px; font-weight: 600; transition: background-color .15s, transform .12s; }
+.pill:hover { background: var(--paper-2); }
+.pill[aria-pressed="true"] { background: var(--blue-soft); color: var(--blue-ink); border-color: var(--blue-soft); }
+.check { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 7px 14px 7px 10px; cursor: pointer; background: var(--surface); }
+.check input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
+.check:has(input:checked) { background: var(--blue-soft); color: var(--blue-ink); border-color: var(--blue-soft); }
+.check:has(input:checked) input { accent-color: var(--paper); }
+.edu-btn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 600; font-size: 16px;
+  background: var(--yellow); color: var(--on-primary); border: none; border-radius: var(--r-pill); padding: 12px 22px; box-shadow: var(--shadow-primary); transition: transform .12s cubic-bezier(.32,.72,.32,1), background-color .15s; }
+.edu-btn:hover { background: var(--yellow-600); }
+.edu-btn:active { transform: scale(.96); }
+.btn-ghost { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 10px 20px; font-family: var(--font-display); font-weight: 600; transition: background-color .15s; }
+.btn-ghost:hover { background: var(--paper-2); }
+.btn-sm { padding: 7px 14px; font-size: 14px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+kbd { font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--surface); color: var(--ink); }
+.hint { font-size: var(--body-sm); color: var(--ink-2); }
+
+/* chips */
+.edu-chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; padding: 4px 10px; border-radius: var(--r-pill); background: var(--paper-3); color: var(--ink); }
+.chip-green { background: var(--green-soft); color: var(--green-ink); }
+.chip-red { background: var(--red-soft); color: var(--red-ink); }
+.chip-blue { background: var(--blue-soft); color: var(--blue-ink); }
+.chip-yellow { background: var(--yellow-soft); color: var(--yellow-ink); }
+
+/* url anatomy */
+.url { font-family: var(--font-mono); font-size: 14px; line-height: 1.9; word-break: break-all; background: var(--paper-2); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 10px 14px; }
+.url span { border-radius: 4px; padding: 2px 4px; }
+.url .u-host { background: var(--blue-soft); color: var(--blue-ink); }
+.url .u-path { background: var(--grape-soft); color: var(--grape-ink); }
+.url .u-param { background: var(--green-soft); color: var(--green-ink); }
+.url .u-sep { color: var(--ink-2); padding: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* code / json */
+pre.code { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.55; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 12px 14px; overflow: auto; max-height: 300px; white-space: pre-wrap; word-break: break-word; color: var(--ink); }
+.j-key { color: var(--ink); font-weight: 500; }
+.j-str { color: var(--green-600); }
+.j-num { color: var(--blue-600); }
+.j-lit { color: var(--grape-600, var(--blue-600)); }
+.j-hl { background: var(--yellow); color: var(--on-primary); border-radius: 3px; padding: 0 2px; }
+
+/* response meta */
+.resp-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; min-height: 28px; }
+.empty { color: var(--ink-2); font-size: var(--body-sm); padding: 14px; border: 1px dashed var(--line-2); border-radius: var(--r-sm); background: var(--paper-2); }
+.subhead { font-family: var(--font-mono); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .1em; color: var(--ink); margin: 18px 0 8px; }
+.subhead:first-child { margin-top: 0; }
+
+/* weather app view */
+.wx { display: grid; grid-template-columns: auto 1fr; gap: 14px 18px; align-items: center; background: var(--ink); color: var(--paper); border-radius: var(--r-lg); padding: 20px 22px; }
+.wx .wx-ic { width: 52px; height: 52px; color: var(--yellow); }
+.wx-city { font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+.wx-desc { color: var(--paper); opacity: .85; }
+.wx-vals { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+.wx-val { background: rgba(255,255,255,.1); border-radius: var(--r-sm); padding: 8px 12px; min-width: 110px; }
+.wx-val small { display: block; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
+.wx-val b { font-family: var(--font-display); font-size: 24px; color: var(--yellow); }
+
+/* readout */
+.readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.readout > span { display: grid; gap: 2px; background: var(--paper-2); border-radius: var(--r-sm); padding: 10px 12px; min-width: 0; font-size: var(--body-sm); color: var(--ink-2); }
+.readout b { font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; line-height: 1.15; color: var(--ink); }
+
+/* ai */
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; margin-bottom: 16px; }
+.flow .link { text-align: center; }
+.flow .link:not(:last-child)::after { content: "→"; top: 50%; left: 100%; transform: translate(7px, -50%); }
+.answer { background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 14px 16px; line-height: 1.55; white-space: pre-wrap; min-height: 60px; color: var(--ink); }
+.answer.loading { color: var(--ink-2); }
+.cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+/* quiz */
+.q { margin-bottom: 22px; }
+.q h3 { font-size: 19px; margin: 0 0 10px; line-height: 1.35; }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); color: var(--ink);
+  transition: transform .15s ease, box-shadow .15s ease, background-color .15s; }
+.opt:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.opt:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.opt:disabled { opacity: 1; cursor: default; }
+.opt[data-state="correct"] { background: var(--green-soft); color: var(--green-ink); border-color: var(--green-soft); }
+.opt[data-state="wrong"] { background: var(--red-soft); color: var(--red-ink); border-color: var(--red-soft); }
+.opt kbd { flex: none; }
+.fb { margin-top: 8px; font-size: var(--body-sm); font-weight: 600; }
+.fb.ok { color: var(--green-600); } .fb.bad { color: var(--red-600); }
+.score { font-family: var(--font-display); font-weight: 800; font-size: 3rem; line-height: 1; }
+
+/* footer nav */
+.next-bar { padding: 26px var(--gutter) 46px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+footer.edu-foot { padding: 18px var(--gutter) 28px; border-top: 1px solid var(--line-2); font-size: var(--body-sm); color: var(--ink-2); background: var(--paper-2); }
+footer.edu-foot a { color: var(--ink); }
+
+/* ─── Mobile ───────────────────────────────────── */
+@media (max-width: 1100px) { .edu-app-title { font-size: 30px; } .chain-h { grid-template-columns: 1fr; gap: 24px; } .chain-h .link:not(:last-child)::after { content: "↓"; top: 100%; left: 50%; transform: translateX(-50%); } }
+@media (max-width: 900px) {
+  .split, .grid3, .grid2, .cmp { grid-template-columns: minmax(0, 1fr); }
+  .flow { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .flow .link:not(:last-child)::after { content: "↓"; top: 100%; left: 50%; transform: translateX(-50%); }
+  .edu-app-title { font-size: 24px; }
+}
+@media (max-width: 640px) {
+  .edu-logo { width: 44px; height: 44px; }
+  .edu-wordmark { display: none; }
+  .edu-app-title { font-size: 19px; margin-left: 4px; padding-left: 10px; }
+  .step-count { display: none; }
+  kbd, .kbd-hint { display: none; }
+  .readout { grid-template-columns: 1fr; }
+  .reset-label { display: none; }
+  .stepnav-inner { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .stepnav button { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) { .view { animation: none; } .progress span { transition: none; } }
+</style>
+</head>
+<body class="edu">
+<a class="sr-only" href="#main" id="skip"></a>
+<header class="edu-header">
+  <div class="edu-header-inner">
+    <img class="edu-logo" alt="edulab" src="data:image/png;base64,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">
+    <span class="edu-wordmark">edulab</span>
+    <h1 class="edu-app-title" id="appTitle"></h1>
+    <div class="top-controls">
+      <div class="edu-seg" role="group" id="langSeg">
+        <button type="button" data-lang="pl">PL</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <div class="reset-box" id="resetBox"></div>
+    </div>
+  </div>
+  <nav class="stepnav" aria-label="steps"><div class="stepnav-inner" id="stepNav"></div></nav>
+  <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+</header>
+<main id="main" data-screen="start" data-step="1" data-total="6" data-lang="pl" data-done=""></main>
+<div class="sr-only" aria-live="polite" id="live"></div>
+<footer class="edu-foot" id="foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.57.0/dist/umd/lucide.min.js"
+  integrity="sha384-Qp5jsYqEgOGiWD8YMQ6yXIycASOePxr9mmbt+Ua0Wu1IScYxo0Pxf7o3Kx6NWJID"
+  crossorigin="anonymous" async></script>
+<script>
+// ─── Constants ──────────────────────────────────
+const STORE_KEY = 'apiDemo.v1';
+const AI_PROXY = 'https://agent.andrzey-jankowski.workers.dev/';
+const AI_MODEL = 'gpt-6-luna';
+const AI_CALL_LIMIT = 40;
+const WEATHER_HOST = 'https://api.open-meteo.com';
+const WEATHER_PATH = '/v1/forecast';
+const NBP_HOST = 'https://api.nbp.pl';
+const STEPS = ['start', 'weather', 'nbp', 'ai', 'combine', 'quiz'];
+const STEP_ICONS = { start: 'book-open', weather: 'cloud-sun', nbp: 'banknote', ai: 'sparkles', combine: 'link', quiz: 'list-checks' };
+const CITIES = [
+  { id: 'warszawa', lat: 52.23, lon: 21.01 },
+  { id: 'krakow',   lat: 50.06, lon: 19.94 },
+  { id: 'gdansk',   lat: 54.35, lon: 18.65 },
+  { id: 'zakopane', lat: 49.30, lon: 19.95 },
+  { id: 'wroclaw',  lat: 51.11, lon: 17.03 },
+];
+const WX_FIELDS = [
+  { id: 'temperature_2m', unit: '°C' },
+  { id: 'weather_code', unit: '' },
+  { id: 'wind_speed_10m', unit: 'km/h' },
+  { id: 'precipitation', unit: 'mm' },
+  { id: 'relative_humidity_2m', unit: '%' },
+];
+const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'CZK'];
+const STYLES = ['short', 'kid', 'list'];
+const QUIZ = [
+  { q: 'q1', opts: ['q1a', 'q1b', 'q1c', 'q1d'], correct: 0 },
+  { q: 'q2', opts: ['q2a', 'q2b', 'q2c', 'q2d'], correct: 1 },
+  { q: 'q3', opts: ['q3a', 'q3b', 'q3c', 'q3d'], correct: 2 },
+  { q: 'q4', opts: ['q4a', 'q4b', 'q4c', 'q4d'], correct: 0 },
+  { q: 'q5', opts: ['q5a', 'q5b', 'q5c', 'q5d'], correct: 3 },
+];
+
+// ─── Translations (T + t) ───────────────────────
+const T = {
+  pl: {
+    title: 'Jak działa API',
+    skip: 'Przejdź do treści',
+    reset: 'Zacznij od nowa', resetQ: 'Usunąć cały postęp?', yes: 'Tak, usuń', no: 'Nie',
+    stepOf: 'Krok {n} z {total}',
+    nav_start: 'Co to jest API', nav_weather: 'Pogoda', nav_nbp: 'Kursy walut', nav_ai: 'AI', nav_combine: 'Połącz API', nav_quiz: 'Quiz',
+    next: 'Dalej: {name}', prev: 'Wstecz', keysHint: 'zmieniają krok',
+    todo: 'Do zrobienia',
+    foot: 'Dane na żywo: pogoda z Open-Meteo (open-meteo.com, bez klucza), kursy walut z API Narodowego Banku Polskiego (api.nbp.pl), odpowiedzi AI z modelu OpenAI przez pośrednika edulab.',
+    // start
+    s_h: 'Co to jest API?',
+    s_lead: 'API to umówiony sposób, w jaki jeden program prosi drugi o dane albo usługę. Twoja aplikacja wysyła zapytanie, serwer odsyła odpowiedź. Wszystko według zasad, które obie strony znają z góry. W tej lekcji zapytasz trzy prawdziwe serwisy: o pogodę, o kurs walut i o odpowiedź AI.',
+    s_analogy: 'API jak kelner w restauracji',
+    s_a1t: 'Ty, czyli aplikacja', s_a1: 'Chcesz coś dostać, ale nie wchodzisz do kuchni.',
+    s_a2t: 'Menu, czyli dokumentacja', s_a2: 'Mówi, co wolno zamówić i jak to nazwać.',
+    s_a3t: 'Kelner, czyli API', s_a3: 'Przyjmuje zamówienie w ustalonej formie i zanosi je dalej.',
+    s_a4t: 'Kuchnia, czyli serwer', s_a4: 'Przygotowuje danie. Nie widzisz, jak pracuje.',
+    s_a5t: 'Danie, czyli odpowiedź', s_a5: 'Wraca do Ciebie zawsze w tej samej, znanej formie.',
+    s_play: 'Pokaż drogę zamówienia',
+    s_life: 'API, z których korzystasz codziennie',
+    s_l1t: 'Pogoda w telefonie', s_l1: 'Aplikacja pyta serwis pogodowy o prognozę dla Twojego miasta. Sama nie mierzy temperatury.',
+    s_l2t: 'Płatność w sklepie internetowym', s_l2: 'Sklep wysyła do operatora płatności kwotę i numer zamówienia, a wraca odpowiedź: zapłacono albo odrzucono.',
+    s_l3t: 'Mapa w aplikacji przewozowej', s_l3: 'Aplikacja pyta usługę map o trasę i czas dojazdu, zamiast rysować własne mapy.',
+    s_l4t: 'Wyszukiwarka lotów', s_l4: 'Jedno pytanie o lot do Rzymu trafia do API wielu linii lotniczych naraz.',
+    s_l5t: 'Logowanie przez Google', s_l5: 'Strona pyta Google, kim jesteś. Twoje hasło do Google nigdy do niej nie trafia.',
+    s_l6t: 'Kurs walut w banku', s_l6: 'Aplikacja kantoru lub banku pobiera kursy z NBP albo z giełdy.',
+    s_why: 'Dlaczego API się opłaca',
+    s_w1t: 'Nie budujesz od zera', s_w1: 'Prognozę, płatności czy mapę bierzesz od firmy, która robi to najlepiej.',
+    s_w2t: 'Dane zawsze świeże', s_w2: 'Każde zapytanie dostaje aktualną odpowiedź, a nie kopię sprzed miesiąca.',
+    s_w3t: 'Kuchnia zostaje zamknięta', s_w3: 'Serwer pokazuje tylko to, co sam udostępnia. Reszta danych jest bezpieczna.',
+    s_w4t: 'Płacisz za użycie', s_w4: 'Płatne API rozpoznaje Cię po kluczu i liczy, ile z niego korzystasz.',
+    s_how: 'Jak korzysta się z API w czterech krokach',
+    s_h1t: 'Przeczytaj dokumentację', s_h1: 'Sprawdź adres, parametry i to, czy potrzebny jest klucz.',
+    s_h2t: 'Zbuduj zapytanie', s_h2: 'Adres serwera, ścieżka i parametry, np. które miasto.',
+    s_h3t: 'Wyślij i sprawdź status', s_h3: '200 znaczy „jest odpowiedź”, 404 „nie ma takich danych”.',
+    s_h4t: 'Odczytaj odpowiedź', s_h4: 'Najczęściej w formacie JSON: nazwy i wartości.',
+    s_h5t: 'Pokaż wynik użytkownikowi', s_h5: 'Aplikacja zamienia JSON na coś czytelnego.',
+    s_gloss: 'Słowniczek',
+    g_api: 'Umówiony sposób rozmowy dwóch programów (ang. Application Programming Interface).',
+    g_endpoint: 'Konkretny adres w API, pod którym jest jedna usługa, np. kurs jednej waluty.',
+    g_param: 'Dodatkowa informacja w zapytaniu, np. miasto albo data.',
+    g_json: 'Format odpowiedzi: pary „nazwa: wartość” w nawiasach klamrowych.',
+    g_status: 'Liczba, którą serwer mówi, jak poszło: 200 dobrze, 404 brak danych, 401 brak dostępu.',
+    g_key: 'Tajny ciąg znaków, po którym płatne API rozpoznaje, kto pyta i komu wystawić rachunek.',
+    g_token: 'Kawałek tekstu (zwykle część słowa), za który płaci się w API modeli AI.',
+    s_todo1: 'Kliknij „Pokaż drogę zamówienia” i prześledź, kto z kim rozmawia.',
+    s_todo2: 'Przejrzyj przykłady z życia i przejdź do laboratorium pogody.',
+    // weather
+    w_h: 'Zapytanie to adres z parametrami',
+    w_lead: 'Serwis Open-Meteo jest darmowy i nie wymaga klucza. Zapytanie to zwykły adres internetowy. Wybierz miasto i dane, a zobaczysz, jak zmienia się adres i co wraca z serwera.',
+    w_todo1: 'Wyślij zapytanie o pogodę w wybranym mieście.',
+    w_todo2: 'Zmień miasto i wyślij jeszcze raz. Sprawdź, które części adresu się zmieniły.',
+    w_todo3: 'Odznacz jedną daną i wyślij. Zobacz, że w odpowiedzi tego pola już nie ma.',
+    w_concept: 'Z czego składa się zapytanie',
+    w_c1: '<b>Adres serwera</b>, czyli do kogo piszesz.',
+    w_c2: '<b>Ścieżka</b>, czyli o którą usługę prosisz (tu: prognoza).',
+    w_c3: '<b>Parametry</b> po znaku „?”, czyli szczegóły: współrzędne miasta i lista danych.',
+    w_more: 'Skąd współrzędne zamiast nazwy miasta?',
+    w_moreTxt: 'Ten serwis rozpoznaje miejsce po szerokości (latitude) i długości geograficznej (longitude). Nazwy miast są w różnych językach, a współrzędne są jednoznaczne. Aplikacje pogodowe najpierw zamieniają nazwę na współrzędne (to inne API), a potem pytają o pogodę.',
+    lab: 'Laboratorium', city: 'Miasto', fields: 'Jakie dane chcesz dostać',
+    request: 'Twoje zapytanie', send: 'Wyślij zapytanie', sending: 'Wysyłam…',
+    lg_host: 'adres serwera', lg_path: 'ścieżka', lg_param: 'parametry',
+    response: 'Odpowiedź serwera (JSON)', appView: 'Tak to pokaże aplikacja',
+    noResp: 'Jeszcze nic nie wysłano. Kliknij „Wyślij zapytanie”.',
+    pickField: 'Zaznacz co najmniej jedną daną, inaczej nie ma o co pytać.',
+    timeMs: 'czas: {ms} ms', changed: 'zmieniło się: {what}',
+    st200: '200 – jest odpowiedź', st404: '404 – brak danych', stErr: 'błąd {code}', stNet: 'brak połączenia',
+    city_warszawa: 'Warszawa', city_krakow: 'Kraków', city_gdansk: 'Gdańsk', city_zakopane: 'Zakopane', city_wroclaw: 'Wrocław',
+    loc_warszawa: 'w Warszawie', loc_krakow: 'w Krakowie', loc_gdansk: 'w Gdańsku', loc_zakopane: 'w Zakopanem', loc_wroclaw: 'we Wrocławiu',
+    f_temperature_2m: 'Temperatura', f_weather_code: 'Opis nieba', f_wind_speed_10m: 'Wiatr', f_precipitation: 'Opady', f_relative_humidity_2m: 'Wilgotność',
+    wx_now: 'Teraz, {time}',
+    wmo_0: 'Bezchmurnie', wmo_1: 'Prawie bezchmurnie', wmo_2: 'Częściowe zachmurzenie', wmo_3: 'Pochmurno', wmo_45: 'Mgła', wmo_51: 'Mżawka', wmo_61: 'Deszcz', wmo_66: 'Marznący deszcz', wmo_71: 'Śnieg', wmo_77: 'Ziarna śniegu', wmo_80: 'Przelotny deszcz', wmo_85: 'Przelotny śnieg', wmo_95: 'Burza',
+    w_noDesc: 'Bez opisu nieba – to pole nie było w zapytaniu',
+    // nbp
+    n_h: 'Błąd to też odpowiedź',
+    n_lead: 'API Narodowego Banku Polskiego podaje oficjalne kursy walut. Bank publikuje je tylko w dni robocze. Zapytaj o niedzielę, a serwer odpowie kodem 404 „Brak danych”. To nie awaria, tylko uczciwa odpowiedź.',
+    n_todo1: 'Wyślij zapytanie o kurs z dnia ustawionego w polu daty (to niedziela). Zobacz kod 404.',
+    n_todo2: 'Ustaw dzień roboczy (poniedziałek–piątek) i wyślij jeszcze raz.',
+    n_todo3: 'Wybierz „najnowszy kurs” i przelicz w kalkulatorze swoją kwotę.',
+    n_concept: 'Jak czytać kod statusu',
+    n_c1: '<b>200</b> – serwer zrozumiał pytanie i ma dane.',
+    n_c2: '<b>404</b> – pytanie było poprawne, ale takich danych nie ma (np. kurs z niedzieli).',
+    n_c3: '<b>400</b> – pytanie było źle zbudowane, np. data w złym formacie.',
+    n_c4: 'Dobra aplikacja nie zawiesza się przy błędzie, tylko mówi, co się stało.',
+    n_more: 'Kurs średni NBP a kurs w kantorze',
+    n_moreTxt: 'NBP podaje kurs średni (pole „mid”): średnią z rynku, którą urzędy i firmy stosują do rozliczeń. W kantorze kupisz walutę trochę drożej, a sprzedasz trochę taniej. Różnica to zarobek kantoru.',
+    currency: 'Waluta', mode: 'O co pytasz', m_latest: 'najnowszy kurs', m_date: 'kurs z dnia', date: 'Data',
+    cur_EUR: 'euro', cur_USD: 'dolar amerykański', cur_GBP: 'funt brytyjski', cur_CHF: 'frank szwajcarski', cur_CZK: 'korona czeska',
+    calc: 'Kalkulator', calcAmount: 'Kwota w złotych', calcResult: 'dostaniesz po kursie średnim', calcRate: 'kurs z {date}',
+    calcEmpty: 'Najpierw pobierz kurs (odpowiedź 200), wtedy kalkulator ma z czego liczyć.',
+    n_mid: '„mid” to kurs średni, „effectiveDate” to dzień, z którego jest kurs.',
+    n_404: 'Serwer odpowiedział „{body}”. W ten dzień NBP nie opublikował tabeli kursów.',
+    weekend: 'weekend', weekday: 'dzień roboczy',
+    // ai
+    a_h: 'AI też jest usługą za API',
+    a_lead: 'Model AI działa na serwerach OpenAI. Wysyłasz mu tekst, on odsyła tekst i rachunek w tokenach. Takie API jest płatne, więc wymaga tajnego klucza. Klucz nie może być w kodzie strony, bo każdy mógłby go skopiować. Dlatego zapytanie idzie przez pośrednika, który dokłada klucz po swojej stronie.',
+    a_todo1: 'Zadaj pytanie i wyślij. Sprawdź, ile tokenów kosztowało zapytanie i odpowiedź.',
+    a_todo2: 'Zmień styl odpowiedzi i wyślij to samo pytanie. Zobacz, jak zmieniła się instrukcja w zapytaniu i sama odpowiedź.',
+    a_f1: '<b>Przeglądarka</b><br>wysyła pytanie bez klucza', a_f2: '<b>Pośrednik</b><br>dokłada tajny klucz', a_f3: '<b>OpenAI</b><br>model pisze odpowiedź', a_f4: '<b>Odpowiedź</b><br>tekst i rachunek w tokenach',
+    a_concept: 'Czym to zapytanie różni się od pogody',
+    a_c1: 'Pogoda to <b>GET</b>: wszystko jest w adresie. Tu jest <b>POST</b>: pytanie jedzie w treści zapytania, bo bywa długie.',
+    a_c2: 'Treść to JSON z nazwą modelu i listą wiadomości: instrukcja (system) i pytanie (user).',
+    a_c3: 'Każde zapytanie kosztuje. Płaci się za tokeny wejścia (pytanie) i wyjścia (odpowiedź).',
+    a_more: 'Co by się stało, gdyby klucz był w stronie?',
+    a_moreTxt: 'Każdy może podejrzeć kod strony w przeglądarce. Kto skopiuje klucz, może wysyłać zapytania na Twój rachunek. Takie wycieki zdarzają się naprawdę: boty przeszukują internet w poszukiwaniu kluczy w kodzie stron.',
+    question: 'Twoje pytanie', style: 'Styl odpowiedzi',
+    st_short: 'krótko i prosto', st_kid: 'jak dla 10-latka', st_list: 'lista punktów',
+    sys_short: 'Odpowiadaj po polsku, krótko i prosto, najwyżej trzy zdania.',
+    sys_kid: 'Odpowiadaj po polsku tak, jak tłumaczysz dziesięcioletniemu dziecku. Użyj porównania z codziennego życia. Najwyżej cztery zdania.',
+    sys_list: 'Odpowiadaj po polsku w formie listy trzech krótkich punktów zaczynających się od myślnika.',
+    a_default: 'Do czego firmy używają API?',
+    a_sugg: 'Podpowiedzi:', a_s1: 'Do czego firmy używają API?', a_s2: 'Czym jest kurs średni NBP?', a_s3: 'Jak powstaje prognoza pogody?',
+    reqBody: 'Treść zapytania (to wysyła przeglądarka)', reqHeaders: 'Nagłówki',
+    noAuth: 'Authorization: brak – klucz dokłada pośrednik',
+    answer: 'Odpowiedź modelu', tokensIn: 'tokeny pytania', tokensOut: 'tokeny odpowiedzi',
+    callsLeft: 'Pozostało zapytań do AI w tej przeglądarce: {n} z {max}',
+    limitHit: 'Wykorzystano limit zapytań do AI w tej przeglądarce. Przycisk „Zacznij od nowa” go nie zeruje.',
+    aiErr: 'Nie udało się połączyć z modelem ({msg}). Sprawdź internet i spróbuj ponownie.',
+    ctrlEnter: 'Ctrl+Enter wysyła',
+    // combine
+    c_h: 'Połącz API: AI z aktualnymi danymi',
+    c_lead: 'Model AI zna świat tylko do dnia, w którym skończył naukę. Nie wie, jaka jest teraz pogoda ani jaki jest dzisiejszy kurs euro. Najpierw zapytaj go bez danych. Potem pozwól aplikacji dołączyć do pytania odpowiedzi z API pogody i NBP.',
+    c_todo1: 'Wyślij pytanie bez dołączonych danych. Zobacz, co odpowie model.',
+    c_todo2: 'Zaznacz oba źródła danych i wyślij jeszcze raz. Porównaj obie odpowiedzi.',
+    c_concept: 'Co robi aplikacja po kliknięciu',
+    c_k1: 'Pyta API pogody o temperaturę w wybranym mieście.',
+    c_k2: 'Pyta API NBP o najnowszy kurs waluty.',
+    c_k3: 'Dokleja te liczby do pytania jako „Dane”.',
+    c_k4: 'Wysyła całość do API modelu AI.',
+    c_k5: 'Model odpowiada na podstawie dołączonych liczb.',
+    c_note: 'Tak działa wiele asystentów AI w firmach: model nie „wie” wszystkiego, tylko dostaje świeże dane z innych API.',
+    c_question: 'Jaka jest teraz temperatura {loc} i ile złotych trzeba zapłacić za 100 {cur}?',
+    c_cur_EUR: 'euro', c_cur_USD: 'dolarów amerykańskich', c_cur_GBP: 'funtów brytyjskich', c_cur_CHF: 'franków szwajcarskich', c_cur_CZK: 'koron czeskich',
+    c_sys: 'Odpowiadaj po polsku w dwóch zdaniach. Korzystaj wyłącznie z danych dołączonych do pytania. Jeśli danych brakuje, powiedz wprost, że nie znasz aktualnej wartości, i niczego nie zgaduj.',
+    useWx: 'dołącz dane z API pogody', useNbp: 'dołącz kurs z API NBP',
+    prompt: 'Pytanie, które dostanie model', dataHdr: 'Dane:', dataWx: 'Temperatura {loc} teraz ({time}): {temp} °C (źródło: Open-Meteo).', dataNbp: 'Kurs średni NBP z {date}: 1 {code} = {mid} zł (źródło: NBP).',
+    fetchingData: 'Pobieram dane z API…',
+    without: 'Bez danych', with: 'Z danymi z API', notYet: 'Jeszcze nie wysłano.',
+    run: 'Zapytaj model',
+    // quiz
+    qz_h: 'Sprawdź, co zostało',
+    qz_lead: 'Pięć pytań o to, co zrobiłeś w laboratoriach. Odpowiadaj klawiszami 1–4 albo myszką.',
+    qz_locked: 'Quiz otworzy się po wykonaniu zadań w laboratoriach: {missing}.',
+    qz_go: 'Przejdź do: {name}',
+    q1: 'Czym jest API?', q1a: 'Umówionym sposobem, w jaki jeden program prosi inny o dane lub usługę', q1b: 'Językiem programowania', q1c: 'Bazą danych z pogodą', q1d: 'Rodzajem przeglądarki',
+    q2: 'W laboratorium pogody zmieniłeś miasto. Co zmieniło się w zapytaniu?', q2a: 'Adres serwera', q2b: 'Parametry latitude i longitude', q2c: 'Nic, serwer sam zgadł miasto', q2d: 'Klucz API',
+    q3: 'NBP odpowiedziało „404 Brak danych” na pytanie o kurs z niedzieli. Dlaczego?', q3a: 'Serwer NBP się zepsuł', q3b: 'Źle wpisano kod waluty', q3c: 'NBP nie publikuje kursów w dni wolne od pracy', q3d: 'Skończył się limit zapytań',
+    q4: 'Dlaczego klucz do API OpenAI nie może być zapisany w kodzie strony?', q4a: 'Każdy mógłby go skopiować i wysyłać zapytania na Twój rachunek', q4b: 'Przeglądarki nie obsługują kluczy', q4c: 'Klucz spowalnia stronę', q4d: 'OpenAI nie wymaga klucza',
+    q5: 'Co się zmieniło, gdy aplikacja dołączyła do pytania dane z API pogody i NBP?', q5a: 'Model nauczył się tych danych na stałe', q5b: 'Model sam połączył się z NBP', q5c: 'Nic się nie zmieniło', q5d: 'Model odpowiedział na podstawie aktualnych liczb',
+    correct: 'Dobrze!', wrong: 'Nie tym razem. Poprawna odpowiedź jest zaznaczona na zielono.',
+    result: 'Twój wynik', resultTxt: '{score} z {total} poprawnych odpowiedzi', retry: 'Rozwiąż jeszcze raz',
+    allDone: 'Gotowe. Wiesz już, czym jest API, jak zbudować zapytanie, jak czytać błędy i dlaczego klucz nie może trafić do przeglądarki.',
+  },
+  en: {
+    title: 'How an API works',
+    skip: 'Skip to content',
+    reset: 'Start over', resetQ: 'Delete all progress?', yes: 'Yes, delete', no: 'No',
+    stepOf: 'Step {n} of {total}',
+    nav_start: 'What is an API', nav_weather: 'Weather', nav_nbp: 'Exchange rates', nav_ai: 'AI', nav_combine: 'Combine APIs', nav_quiz: 'Quiz',
+    next: 'Next: {name}', prev: 'Back', keysHint: 'change step',
+    todo: 'To do',
+    foot: 'Live data: weather from Open-Meteo (open-meteo.com, no key), exchange rates from the National Bank of Poland API (api.nbp.pl), AI answers from an OpenAI model through the edulab proxy.',
+    s_h: 'What is an API?',
+    s_lead: 'An API is an agreed way for one program to ask another for data or a service. Your app sends a request and the server sends back a response, following rules both sides know in advance. In this lesson you will ask three real services: for the weather, for an exchange rate and for an AI answer.',
+    s_analogy: 'An API is like a waiter in a restaurant',
+    s_a1t: 'You, the app', s_a1: 'You want something, but you don\'t walk into the kitchen.',
+    s_a2t: 'The menu, the documentation', s_a2: 'It says what you may order and what to call it.',
+    s_a3t: 'The waiter, the API', s_a3: 'Takes the order in an agreed form and carries it on.',
+    s_a4t: 'The kitchen, the server', s_a4: 'Prepares the dish. You don\'t see how it works.',
+    s_a5t: 'The dish, the response', s_a5: 'Comes back to you always in the same, known form.',
+    s_play: 'Show the order\'s path',
+    s_life: 'APIs you use every day',
+    s_l1t: 'Weather on your phone', s_l1: 'The app asks a weather service for your city\'s forecast. It doesn\'t measure the temperature itself.',
+    s_l2t: 'Paying in an online shop', s_l2: 'The shop sends the amount and order number to a payment provider and gets back: paid or declined.',
+    s_l3t: 'Map in a ride app', s_l3: 'The app asks a maps service for the route and travel time instead of drawing its own maps.',
+    s_l4t: 'Flight search', s_l4: 'One question about a flight to Rome goes to the APIs of many airlines at once.',
+    s_l5t: 'Sign in with Google', s_l5: 'The site asks Google who you are. Your Google password never reaches it.',
+    s_l6t: 'Exchange rates in a bank', s_l6: 'A bank or exchange app fetches rates from the central bank or a market.',
+    s_why: 'Why APIs pay off',
+    s_w1t: 'You don\'t build from scratch', s_w1: 'Forecasts, payments or maps come from a company that does them best.',
+    s_w2t: 'Data is always fresh', s_w2: 'Every request gets a current answer, not last month\'s copy.',
+    s_w3t: 'The kitchen stays closed', s_w3: 'The server shows only what it chooses to share. The rest stays safe.',
+    s_w4t: 'You pay for use', s_w4: 'A paid API recognises you by your key and counts how much you use it.',
+    s_how: 'Using an API in four steps',
+    s_h1t: 'Read the documentation', s_h1: 'Check the address, the parameters and whether a key is needed.',
+    s_h2t: 'Build the request', s_h2: 'Server address, path and parameters, e.g. which city.',
+    s_h3t: 'Send it and check the status', s_h3: '200 means "here is the answer", 404 "no such data".',
+    s_h4t: 'Read the response', s_h4: 'Usually JSON: names and values.',
+    s_h5t: 'Show the result to the user', s_h5: 'The app turns JSON into something readable.',
+    s_gloss: 'Glossary',
+    g_api: 'An agreed way for two programs to talk (Application Programming Interface).',
+    g_endpoint: 'A specific address in an API that offers one service, e.g. one currency\'s rate.',
+    g_param: 'Extra information in a request, e.g. a city or a date.',
+    g_json: 'Response format: "name: value" pairs in curly braces.',
+    g_status: 'A number with which the server says how it went: 200 fine, 404 no data, 401 no access.',
+    g_key: 'A secret string by which a paid API knows who is asking and whom to bill.',
+    g_token: 'A piece of text (usually part of a word) you pay for in AI model APIs.',
+    s_todo1: 'Click "Show the order\'s path" and follow who talks to whom.',
+    s_todo2: 'Look through the real-life examples and move on to the weather lab.',
+    w_h: 'A request is an address with parameters',
+    w_lead: 'Open-Meteo is free and needs no key. A request is a plain web address. Pick a city and the data you want, and watch how the address changes and what comes back from the server.',
+    w_todo1: 'Send a request for the weather in the chosen city.',
+    w_todo2: 'Change the city and send again. Check which parts of the address changed.',
+    w_todo3: 'Untick one piece of data and send. See that the field is gone from the response.',
+    w_concept: 'What a request is made of',
+    w_c1: '<b>Server address</b>: whom you are writing to.',
+    w_c2: '<b>Path</b>: which service you ask for (here: forecast).',
+    w_c3: '<b>Parameters</b> after the "?": the details, city coordinates and the list of data.',
+    w_more: 'Why coordinates instead of a city name?',
+    w_moreTxt: 'This service identifies a place by latitude and longitude. City names differ between languages; coordinates are unambiguous. Weather apps first turn the name into coordinates (another API) and then ask for the weather.',
+    lab: 'Lab', city: 'City', fields: 'Which data do you want',
+    request: 'Your request', send: 'Send request', sending: 'Sending…',
+    lg_host: 'server address', lg_path: 'path', lg_param: 'parameters',
+    response: 'Server response (JSON)', appView: 'How an app shows it',
+    noResp: 'Nothing sent yet. Click "Send request".',
+    pickField: 'Tick at least one piece of data, otherwise there is nothing to ask for.',
+    timeMs: 'time: {ms} ms', changed: 'changed: {what}',
+    st200: '200 – here is the answer', st404: '404 – no data', stErr: 'error {code}', stNet: 'no connection',
+    city_warszawa: 'Warsaw', city_krakow: 'Kraków', city_gdansk: 'Gdańsk', city_zakopane: 'Zakopane', city_wroclaw: 'Wrocław',
+    loc_warszawa: 'in Warsaw', loc_krakow: 'in Kraków', loc_gdansk: 'in Gdańsk', loc_zakopane: 'in Zakopane', loc_wroclaw: 'in Wrocław',
+    f_temperature_2m: 'Temperature', f_weather_code: 'Sky', f_wind_speed_10m: 'Wind', f_precipitation: 'Precipitation', f_relative_humidity_2m: 'Humidity',
+    wx_now: 'Now, {time}',
+    wmo_0: 'Clear sky', wmo_1: 'Mainly clear', wmo_2: 'Partly cloudy', wmo_3: 'Overcast', wmo_45: 'Fog', wmo_51: 'Drizzle', wmo_61: 'Rain', wmo_66: 'Freezing rain', wmo_71: 'Snow', wmo_77: 'Snow grains', wmo_80: 'Rain showers', wmo_85: 'Snow showers', wmo_95: 'Thunderstorm',
+    w_noDesc: 'No sky description – that field was not in the request',
+    n_h: 'An error is an answer too',
+    n_lead: 'The National Bank of Poland (NBP) API gives official exchange rates. The bank publishes them on working days only. Ask about a Sunday and the server answers 404 "Brak danych" (no data). That is not a failure, it is an honest answer.',
+    n_todo1: 'Send a request for the rate on the date in the date field (a Sunday). See the 404 code.',
+    n_todo2: 'Set a working day (Monday–Friday) and send again.',
+    n_todo3: 'Choose "latest rate" and convert your amount in the calculator.',
+    n_concept: 'How to read a status code',
+    n_c1: '<b>200</b> – the server understood and has the data.',
+    n_c2: '<b>404</b> – the question was fine, but there is no such data (e.g. a Sunday rate).',
+    n_c3: '<b>400</b> – the question was badly built, e.g. a date in the wrong format.',
+    n_c4: 'A good app doesn\'t freeze on an error; it says what happened.',
+    n_more: 'NBP mid rate vs an exchange office',
+    n_moreTxt: 'NBP publishes the mid rate (field "mid"): the market average used by offices and companies for accounting. An exchange office sells currency a little higher and buys a little lower. The difference is its profit.',
+    currency: 'Currency', mode: 'What you ask for', m_latest: 'latest rate', m_date: 'rate on a date', date: 'Date',
+    cur_EUR: 'euro', cur_USD: 'US dollar', cur_GBP: 'British pound', cur_CHF: 'Swiss franc', cur_CZK: 'Czech koruna',
+    calc: 'Calculator', calcAmount: 'Amount in złoty (PLN)', calcResult: 'you get at the mid rate', calcRate: 'rate from {date}',
+    calcEmpty: 'First fetch a rate (a 200 response); then the calculator has something to work with.',
+    n_mid: '"mid" is the mid rate, "effectiveDate" is the day the rate is from.',
+    n_404: 'The server answered "{body}". NBP published no rate table on that day.',
+    weekend: 'weekend', weekday: 'working day',
+    a_h: 'AI is a service behind an API too',
+    a_lead: 'An AI model runs on OpenAI\'s servers. You send it text; it sends back text and a bill in tokens. Such an API is paid, so it needs a secret key. The key can\'t sit in the page\'s code, because anyone could copy it. That is why the request goes through a proxy that adds the key on its side.',
+    a_todo1: 'Ask a question and send it. Check how many tokens the question and the answer cost.',
+    a_todo2: 'Change the answer style and send the same question. See how the instruction in the request and the answer changed.',
+    a_f1: '<b>Browser</b><br>sends the question without a key', a_f2: '<b>Proxy</b><br>adds the secret key', a_f3: '<b>OpenAI</b><br>the model writes the answer', a_f4: '<b>Response</b><br>text and a bill in tokens',
+    a_concept: 'How this request differs from the weather one',
+    a_c1: 'Weather is <b>GET</b>: everything is in the address. This is <b>POST</b>: the question travels in the request body, because it can be long.',
+    a_c2: 'The body is JSON with the model name and a list of messages: the instruction (system) and the question (user).',
+    a_c3: 'Every request costs money. You pay for input tokens (question) and output tokens (answer).',
+    a_more: 'What if the key were in the page?',
+    a_moreTxt: 'Anyone can view a page\'s code in the browser. Whoever copies the key can send requests on your bill. Such leaks really happen: bots scan the web for keys left in page code.',
+    question: 'Your question', style: 'Answer style',
+    st_short: 'short and simple', st_kid: 'for a 10-year-old', st_list: 'bullet list',
+    sys_short: 'Answer in English, short and simple, three sentences at most.',
+    sys_kid: 'Answer in English the way you would explain it to a ten-year-old. Use an everyday comparison. Four sentences at most.',
+    sys_list: 'Answer in English as a list of three short points, each starting with a dash.',
+    a_default: 'What do companies use APIs for?',
+    a_sugg: 'Suggestions:', a_s1: 'What do companies use APIs for?', a_s2: 'What is the NBP mid exchange rate?', a_s3: 'How is a weather forecast made?',
+    reqBody: 'Request body (this is what the browser sends)', reqHeaders: 'Headers',
+    noAuth: 'Authorization: none – the proxy adds the key',
+    answer: 'Model answer', tokensIn: 'question tokens', tokensOut: 'answer tokens',
+    callsLeft: 'AI requests left in this browser: {n} of {max}',
+    limitHit: 'The AI request limit for this browser is used up. "Start over" does not reset it.',
+    aiErr: 'Could not reach the model ({msg}). Check your connection and try again.',
+    ctrlEnter: 'Ctrl+Enter sends',
+    c_h: 'Combine APIs: AI with current data',
+    c_lead: 'An AI model knows the world only up to the day its training ended. It doesn\'t know today\'s weather or today\'s euro rate. First ask it without data. Then let the app attach answers from the weather and NBP APIs to the question.',
+    c_todo1: 'Send the question with no data attached. See what the model says.',
+    c_todo2: 'Tick both data sources and send again. Compare the two answers.',
+    c_concept: 'What the app does when you click',
+    c_k1: 'Asks the weather API for the temperature in the chosen city.',
+    c_k2: 'Asks the NBP API for the latest currency rate.',
+    c_k3: 'Appends these numbers to the question as "Data".',
+    c_k4: 'Sends everything to the AI model\'s API.',
+    c_k5: 'The model answers based on the attached numbers.',
+    c_note: 'Many company AI assistants work this way: the model doesn\'t "know" everything, it receives fresh data from other APIs.',
+    c_question: 'What is the temperature {loc} right now, and how many złoty does 100 {cur} cost?',
+    c_cur_EUR: 'euro', c_cur_USD: 'US dollars', c_cur_GBP: 'British pounds', c_cur_CHF: 'Swiss francs', c_cur_CZK: 'Czech koruna',
+    c_sys: 'Answer in English in two sentences. Use only the data attached to the question. If data is missing, say plainly that you don\'t know the current value and do not guess.',
+    useWx: 'attach data from the weather API', useNbp: 'attach the rate from the NBP API',
+    prompt: 'The question the model receives', dataHdr: 'Data:', dataWx: 'Temperature {loc} now ({time}): {temp} °C (source: Open-Meteo).', dataNbp: 'NBP mid rate from {date}: 1 {code} = {mid} PLN (source: NBP).',
+    fetchingData: 'Fetching data from the APIs…',
+    without: 'Without data', with: 'With API data', notYet: 'Not sent yet.',
+    run: 'Ask the model',
+    qz_h: 'Check what stuck',
+    qz_lead: 'Five questions about what you did in the labs. Answer with keys 1–4 or the mouse.',
+    qz_locked: 'The quiz opens once you finish the lab tasks: {missing}.',
+    qz_go: 'Go to: {name}',
+    q1: 'What is an API?', q1a: 'An agreed way for one program to ask another for data or a service', q1b: 'A programming language', q1c: 'A weather database', q1d: 'A kind of browser',
+    q2: 'In the weather lab you changed the city. What changed in the request?', q2a: 'The server address', q2b: 'The latitude and longitude parameters', q2c: 'Nothing, the server guessed the city', q2d: 'The API key',
+    q3: 'NBP answered "404 Brak danych" to a request for a Sunday rate. Why?', q3a: 'The NBP server broke', q3b: 'The currency code was wrong', q3c: 'NBP doesn\'t publish rates on days off', q3d: 'The request limit ran out',
+    q4: 'Why can\'t the OpenAI API key be written into the page\'s code?', q4a: 'Anyone could copy it and send requests on your bill', q4b: 'Browsers don\'t support keys', q4c: 'The key slows the page down', q4d: 'OpenAI doesn\'t need a key',
+    q5: 'What changed when the app attached weather and NBP data to the question?', q5a: 'The model learned the data permanently', q5b: 'The model connected to NBP by itself', q5c: 'Nothing changed', q5d: 'The model answered from current numbers',
+    correct: 'Correct!', wrong: 'Not this time. The right answer is marked green.',
+    result: 'Your score', resultTxt: '{score} of {total} correct', retry: 'Try again',
+    allDone: 'Done. You now know what an API is, how to build a request, how to read errors and why a key must never reach the browser.',
+  },
+};
+let lang = (() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'pl' || q === 'en') return q;
+  const s = localStorage.getItem('lang');
+  return s === 'en' ? 'en' : 'pl';
+})();
+function t(key, vars) {
+  let s = T[lang][key] ?? T.pl[key] ?? key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split('{' + k + '}').join(v);
+  return s;
+}
+
+// ─── State ──────────────────────────────────────
+function lastSunday() {
+  const d = new Date(); d.setDate(d.getDate() - d.getDay());
+  return isoDate(d);
+}
+function isoDate(d) { const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
+function freshState() {
+  return {
+    screen: 'start',
+    visited: { start: true },
+    start: { played: false },
+    weather: { city: 'warszawa', fields: ['temperature_2m', 'weather_code'], citiesOk: [], droppedField: false, last: null, prevUrl: null },
+    nbp: { currency: 'EUR', mode: 'date', date: lastSunday(), seen404: false, seenDated200: false, seenLatest200: false, last: null, amount: 1000, calcUsed: false },
+    ai: { question: '', style: 'short', okStyles: [], last: null },
+    combine: { city: 'zakopane', currency: 'EUR', useWx: false, useNbp: false, without: null, with: null },
+    quiz: { answers: [] },
+  };
+}
+function loadState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (!raw || typeof raw !== 'object') return freshState();
+    const base = freshState();
+    for (const k of Object.keys(base)) if (raw[k] !== undefined && typeof raw[k] === typeof base[k]) base[k] = (typeof base[k] === 'object' && !Array.isArray(base[k])) ? { ...base[k], ...raw[k] } : raw[k];
+    if (!STEPS.includes(base.screen)) base.screen = 'start';
+    if (!Array.isArray(base.weather.fields)) base.weather.fields = ['temperature_2m'];
+    if (!Array.isArray(base.weather.citiesOk)) base.weather.citiesOk = [];
+    if (!Array.isArray(base.ai.okStyles)) base.ai.okStyles = [];
+    if (!Array.isArray(base.quiz.answers)) base.quiz.answers = [];
+    return base;
+  } catch { return freshState(); }
+}
+let state = loadState();
+const busy = { weather: false, nbp: false, ai: false, combine: false };
+let resetAsking = false;
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} }
+function aiCallsUsed() { return Number(localStorage.getItem('apiDemo.aiCalls') || 0); }
+function bumpAiCalls() { localStorage.setItem('apiDemo.aiCalls', String(aiCallsUsed() + 1)); }
+
+// ─── Done rules (guide the whole path) ──────────
+function tasks(step) {
+  const s = state;
+  switch (step) {
+    case 'start': return [s.start.played, !!s.visited.weather];
+    case 'weather': return [s.weather.citiesOk.length >= 1, s.weather.citiesOk.length >= 2, s.weather.droppedField];
+    case 'nbp': return [s.nbp.seen404, s.nbp.seenDated200, s.nbp.seenLatest200 && s.nbp.calcUsed];
+    case 'ai': return [s.ai.okStyles.length >= 1, s.ai.okStyles.length >= 2];
+    case 'combine': return [!!s.combine.without, !!s.combine.with];
+    case 'quiz': return [s.quiz.answers.length === QUIZ.length];
+  }
+  return [];
+}
+function isDone(step) { const x = tasks(step); return x.length > 0 && x.every(Boolean); }
+
+// ─── DOM refs ───────────────────────────────────
+const $main = document.getElementById('main');
+const $nav = document.getElementById('stepNav');
+const $bar = document.getElementById('progressBar');
+const $live = document.getElementById('live');
+const $title = document.getElementById('appTitle');
+const $reset = document.getElementById('resetBox');
+const $foot = document.getElementById('foot');
+
+// ─── Helpers ────────────────────────────────────
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ic = (name, cls = 'ic') => `<i data-lucide="${name}" class="${cls}" aria-hidden="true"></i>`;
+function icons(root = document) { if (window.lucide) window.lucide.createIcons({ root }); }
+function announce(msg) { $live.textContent = ''; setTimeout(() => { $live.textContent = msg; }, 30); }
+function jsonHtml(obj, highlight = []) {
+  const s = esc(JSON.stringify(obj, null, 2));
+  return s.replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\b|\b(true|false|null)\b/g, (m, str, colon, num, lit) => {
+    if (str) {
+      const name = str.slice(6, -6);
+      if (colon) return `<span class="j-key${highlight.includes(name) ? ' j-hl' : ''}">${str}</span>${colon}`;
+      return `<span class="j-str">${str}</span>`;
+    }
+    if (num) return `<span class="j-num">${num}</span>`;
+    return `<span class="j-lit">${lit}</span>`;
+  });
+}
+function statusChip(code) {
+  if (code === 200) return `<span class="edu-chip chip-green">${ic('circle-check')} ${t('st200')}</span>`;
+  if (code === 404) return `<span class="edu-chip chip-red">${ic('circle-x')} ${t('st404')}</span>`;
+  if (code === 0) return `<span class="edu-chip chip-red">${ic('wifi-off')} ${t('stNet')}</span>`;
+  return `<span class="edu-chip chip-red">${ic('circle-x')} ${t('stErr', { code })}</span>`;
+}
+function todoBox(step, keys) {
+  const done = tasks(step);
+  return `<div class="todo tone-yellow edu-block" data-todo="${step}">
+    <h3>${ic('list-checks')} ${t('todo')}</h3>
+    <ol>${keys.map((k, i) => `<li data-done="${!!done[i]}">${ic(done[i] ? 'square-check' : 'square')}<span>${t(k)}</span></li>`).join('')}</ol>
+  </div>`;
+}
+function wxUrl(city, fields) {
+  const c = CITIES.find(x => x.id === city);
+  return { host: WEATHER_HOST, path: WEATHER_PATH, params: [['latitude', c.lat], ['longitude', c.lon], ['current', fields.join(',')], ['timezone', 'Europe/Warsaw']] };
+}
+const urlString = u => u.host + u.path + '?' + u.params.map(([k, v]) => `${k}=${v}`).join('&');
+function urlHtml(u, prev) {
+  const changedKeys = prev ? u.params.filter(([k, v]) => { const p = prev.params.find(x => x[0] === k); return !p || String(p[1]) !== String(v); }).map(x => x[0]) : [];
+  const params = u.params.map(([k, v]) => `<span class="u-param${changedKeys.includes(k) ? ' j-hl' : ''}">${esc(k)}=${esc(v)}</span>`).join('<span class="u-sep">&amp;</span>');
+  return `<span class="u-host">${esc(u.host)}</span><span class="u-path">${esc(u.path)}</span><span class="u-sep">?</span>${params}`;
+}
+function nbpUrl(cur, mode, date) {
+  const path = `/api/exchangerates/rates/a/${cur.toLowerCase()}/` + (mode === 'date' ? `${date}/` : '');
+  return { host: NBP_HOST, path, params: [['format', 'json']] };
+}
+function wmoKey(code) {
+  const keys = [95, 85, 80, 77, 71, 66, 61, 51, 45, 3, 2, 1, 0];
+  for (const k of keys) if (code >= k) return 'wmo_' + k;
+  return 'wmo_0';
+}
+function wmoIcon(code) {
+  if (code >= 95) return 'cloud-lightning';
+  if (code >= 71 && code <= 86 && !(code >= 80 && code <= 82)) return 'snowflake';
+  if (code >= 51) return 'cloud-rain';
+  if (code >= 45) return 'cloud-fog';
+  if (code >= 2) return 'cloud';
+  return 'sun';
+}
+const fmt = (n, d = 2) => Number(n).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+async function timedFetch(url, opts) {
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url, opts);
+    const text = await r.text();
+    let body; try { body = JSON.parse(text); } catch { body = text.trim(); }
+    return { code: r.status, body, ms: Math.round(performance.now() - t0) };
+  } catch (e) {
+    return { code: 0, body: String(e.message || e), ms: Math.round(performance.now() - t0) };
+  }
+}
+function isWeekend(iso) { const d = new Date(iso + 'T12:00:00'); return d.getDay() === 0 || d.getDay() === 6; }
+
+// ─── Render: chrome ─────────────────────────────
+function renderChrome() {
+  document.documentElement.lang = lang;
+  document.title = t('title') + ' – edulab';
+  $title.textContent = t('title');
+  document.getElementById('skip').textContent = t('skip');
+  document.querySelectorAll('#langSeg button').forEach(b => { const on = b.dataset.lang === lang; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+  document.getElementById('langSeg').setAttribute('aria-label', lang === 'pl' ? 'Język' : 'Language');
+  $reset.innerHTML = resetAsking
+    ? `<span class="reset-q">${t('resetQ')}</span><button type="button" class="btn-ghost btn-sm" data-act="reset-yes">${t('yes')}</button><button type="button" class="btn-ghost btn-sm" data-act="reset-no">${t('no')}</button>`
+    : `<button type="button" class="btn-ghost btn-sm" data-act="reset-ask" title="${t('reset')}">${ic('rotate-ccw')}<span class="reset-label">${t('reset')}</span></button>`;
+  const idx = STEPS.indexOf(state.screen);
+  $nav.innerHTML = STEPS.map((s, i) => `<button type="button" data-go="${s}" ${s === state.screen ? 'aria-current="step"' : ''} data-done="${isDone(s)}">${ic(isDone(s) ? 'circle-check' : STEP_ICONS[s], isDone(s) ? 'ic tick' : 'ic')}${t('nav_' + s)}</button>`).join('')
+    + `<span class="step-count">${t('stepOf', { n: idx + 1, total: STEPS.length })}</span>`;
+  const doneCount = STEPS.filter(isDone).length;
+  $bar.style.width = Math.round((doneCount / STEPS.length) * 100) + '%';
+  $main.dataset.screen = state.screen;
+  $main.dataset.step = idx + 1;
+  $main.dataset.total = STEPS.length;
+  $main.dataset.lang = lang;
+  $main.dataset.done = STEPS.filter(isDone).join(',');
+  $foot.innerHTML = `<p style="margin:0">${esc(t('foot'))}</p>`;
+  icons(document.querySelector('.edu-header'));
+}
+function nextBar() {
+  const i = STEPS.indexOf(state.screen);
+  const prev = i > 0 ? `<button type="button" class="btn-ghost" data-go="${STEPS[i - 1]}">${ic('arrow-left')} ${t('prev')}</button>` : '<span></span>';
+  const nextStep = STEPS[i + 1];
+  const primary = isDone(state.screen);
+  const next = nextStep ? `<button type="button" class="${primary ? 'edu-btn' : 'btn-ghost'}" data-go="${nextStep}" data-next>${t('next', { name: t('nav_' + nextStep) })} ${ic('arrow-right')}</button>` : '';
+  return `<div class="next-bar">${prev}<span class="hint kbd-hint"><kbd>←</kbd> <kbd>→</kbd> ${t('keysHint')}</span>${next}</div>`;
+}
+function head(hKey, leadKey) {
+  return `<header class="page-head"><h2 class="view-title" tabindex="-1">${t(hKey)}</h2><p class="edu-lead">${t(leadKey)}</p></header>`;
+}
+
+// ─── Render: start ──────────────────────────────
+function viewStart() {
+  const chain = [1, 2, 3, 4, 5].map(i => `<li class="link" data-link="${i}"><b>${t('s_a' + i + 't')}</b><br>${t('s_a' + i)}</li>`).join('');
+  const life = [['cloud-sun', 'blue'], ['credit-card', 'green'], ['map', 'yellow'], ['plane', 'grape'], ['log-in', 'ink'], ['landmark', 'blue']]
+    .map(([icn, tone], i) => `<div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-${tone}">${ic(icn)}</span><h3>${t('s_l' + (i + 1) + 't')}</h3></span></div><div class="card-body"><p>${t('s_l' + (i + 1))}</p></div></div>`).join('');
+  const why = [['blocks', 'yellow'], ['refresh-cw', 'blue'], ['lock', 'green'], ['key-round', 'grape']]
+    .map(([icn, tone], i) => `<div class="tile"><span class="badge tone-${tone}">${ic(icn)}</span><h4>${t('s_w' + (i + 1) + 't')}</h4><p>${t('s_w' + (i + 1))}</p></div>`).join('');
+  const how = [1, 2, 3, 4, 5].map(i => `<li class="link"><b>${t('s_h' + i + 't')}</b><br>${t('s_h' + i)}</li>`).join('');
+  const gloss = ['api', 'endpoint', 'param', 'json', 'status', 'key', 'token'].map(k => `<dt>${{ api: 'API', endpoint: 'endpoint', param: lang === 'pl' ? 'parametr' : 'parameter', json: 'JSON', status: 'status', key: lang === 'pl' ? 'klucz API' : 'API key', token: 'token' }[k]}</dt><dd>${t('g_' + k)}</dd>`).join('');
+  return `<section class="view" data-view="start">
+    ${head('s_h', 's_lead')}
+    <section class="sec stone"><div class="wrap">
+      <div class="sec-head"><span class="badge badge-lg tone-ink">${ic('utensils')}</span><h2>${t('s_analogy')}</h2></div>
+      ${todoBox('start', ['s_todo1', 's_todo2'])}
+      <ol class="chain chain-h" id="analogy" data-played="${state.start.played}">${chain}</ol>
+      <div class="row" style="margin-top:20px"><button type="button" class="${state.start.played ? 'btn-ghost' : 'edu-btn'}" data-act="play">${ic('play')} ${t('s_play')}</button></div>
+    </div></section>
+    <section class="sec"><div class="wrap">
+      <div class="sec-head"><span class="badge badge-lg tone-ink">${ic('smartphone')}</span><h2>${t('s_life')}</h2></div>
+      <div class="grid3">${life}</div>
+    </div></section>
+    <section class="sec stone"><div class="wrap">
+      <div class="sec-head"><span class="badge badge-lg tone-ink">${ic('trending-up')}</span><h2>${t('s_why')}</h2></div>
+      <div class="tiles">${why}</div>
+    </div></section>
+    <section class="sec"><div class="wrap">
+      <div class="sec-head"><span class="badge badge-lg tone-ink">${ic('footprints')}</span><h2>${t('s_how')}</h2></div>
+      <ol class="chain chain-h">${how}</ol>
+      <details class="more"><summary>${t('s_gloss')}</summary><dl class="gloss">${gloss}</dl></details>
+    </div></section>
+    ${nextBar()}
+  </section>`;
+}
+
+// ─── Render: weather ────────────────────────────
+function viewWeather() {
+  const w = state.weather;
+  const u = wxUrl(w.city, w.fields);
+  const prev = w.last && w.last.urlObj ? w.last.urlObj : null;
+  const canSend = w.fields.length > 0 && !busy.weather;
+  const primarySend = !isDone('weather');
+  return `<section class="view" data-view="weather">
+    ${head('w_h', 'w_lead')}
+    <section class="sec stone"><div class="wrap">
+      ${todoBox('weather', ['w_todo1', 'w_todo2', 'w_todo3'])}
+      <div class="split">
+        <div>
+          <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('route')}</span><h3>${t('w_concept')}</h3></span></div>
+            <div class="card-body"><ol class="chain"><li class="link">${t('w_c1')}</li><li class="link">${t('w_c2')}</li><li class="link">${t('w_c3')}</li></ol>
+            <details class="more"><summary>${t('w_more')}</summary><p>${t('w_moreTxt')}</p></details></div></div>
+        </div>
+        <div class="card" id="lab-weather" data-status="${busy.weather ? 'loading' : (w.last ? (w.last.code === 200 ? 'ok' : 'error') : 'idle')}" data-city="${w.city}" data-fields="${w.fields.join(',')}" data-url="${esc(urlString(u))}" data-http="${w.last ? w.last.code : ''}">
+          <div class="card-head"><span class="tile-h"><span class="badge tone-blue">${ic('cloud-sun')}</span><h3>${t('lab')}: Open-Meteo</h3></span><span class="edu-chip chip-blue">GET</span></div>
+          <div class="card-body">
+            <div class="field"><span class="label">${t('city')}</span><div class="pills" role="group">${CITIES.map(c => `<button type="button" class="pill" data-city="${c.id}" aria-pressed="${c.id === w.city}">${t('city_' + c.id)}</button>`).join('')}</div></div>
+            <div class="field"><span class="label">${t('fields')}</span><div class="pills">${WX_FIELDS.map(f => `<label class="check"><input type="checkbox" data-field="${f.id}" ${w.fields.includes(f.id) ? 'checked' : ''}>${t('f_' + f.id)}</label>`).join('')}</div></div>
+            <div class="subhead">${t('request')}</div>
+            <div class="url" id="wxUrl">${urlHtml(u, prev)}</div>
+            <div class="legend"><span class="edu-chip chip-blue">${t('lg_host')}</span><span class="edu-chip tone-grape">${t('lg_path')}</span><span class="edu-chip chip-green">${t('lg_param')}</span></div>
+            ${w.fields.length === 0 ? `<p class="callout tone-red edu-block" style="margin-top:12px" role="status">${t('pickField')}</p>` : ''}
+          </div>
+          <div class="card-foot"><button type="button" class="${primarySend ? 'edu-btn' : 'btn-ghost'}" data-act="wx-send" ${canSend ? '' : 'disabled'}>${ic('send')} ${busy.weather ? t('sending') : t('send')}</button><span class="hint">${w.last ? t('timeMs', { ms: w.last.ms }) : ''}</span></div>
+        </div>
+      </div>
+    </div></section>
+    <section class="sec"><div class="wrap">
+      <div class="grid2">
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('braces')}</span><h3>${t('response')}</h3></span>${w.last ? statusChip(w.last.code) : ''}</div>
+          <div class="card-body">${w.last ? `<pre class="code" id="wxJson">${typeof w.last.body === 'object' ? jsonHtml(w.last.body, w.last.fields) : esc(w.last.body)}</pre>` : `<p class="empty">${t('noResp')}</p>`}</div></div>
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('smartphone')}</span><h3>${t('appView')}</h3></span></div>
+          <div class="card-body">${wxAppView()}</div></div>
+      </div>
+    </div></section>
+    ${nextBar()}
+  </section>`;
+}
+function wxAppView() {
+  const l = state.weather.last;
+  if (!l || l.code !== 200 || !l.body || !l.body.current) return `<p class="empty">${t('noResp')}</p>`;
+  const c = l.body.current, units = l.body.current_units || {};
+  const hasCode = 'weather_code' in c;
+  const vals = WX_FIELDS.filter(f => f.id !== 'weather_code' && f.id in c).map(f => `<div class="wx-val"><small>${t('f_' + f.id)}</small><b>${fmt(c[f.id], 1)}</b> ${esc(units[f.id] || f.unit)}</div>`).join('');
+  const time = (c.time || '').slice(11, 16);
+  return `<div class="wx" data-wx-city="${l.city}">
+    ${ic(hasCode ? wmoIcon(c.weather_code) : 'thermometer', 'wx-ic')}
+    <div><div class="wx-city">${t('city_' + l.city)}</div><div class="wx-desc">${hasCode ? t(wmoKey(c.weather_code)) : t('w_noDesc')} · ${t('wx_now', { time })}</div></div>
+    <div class="wx-vals">${vals}</div>
+  </div>`;
+}
+
+// ─── Render: NBP ────────────────────────────────
+function viewNbp() {
+  const n = state.nbp;
+  const u = nbpUrl(n.currency, n.mode, n.date);
+  const l = n.last;
+  const ok = l && l.code === 200 && l.body && l.body.rates;
+  const rateSrc = n.lastRate;
+  let calc;
+  if (rateSrc) {
+    const res = n.amount / rateSrc.mid;
+    calc = `<div class="field"><label for="nbpAmount">${t('calcAmount')}</label><input class="input" id="nbpAmount" type="number" min="0" step="50" value="${n.amount}"></div>
+      <output class="readout" aria-live="polite" id="calcOut" data-result="${res.toFixed(2)}"><span><b>${fmt(res)} ${rateSrc.code}</b>${t('calcResult')}</span><span><b>${fmt(rateSrc.mid, 4)} zł</b>${t('calcRate', { date: rateSrc.date })}</span></output>`;
+  } else calc = `<p class="empty">${t('calcEmpty')}</p>`;
+  return `<section class="view" data-view="nbp">
+    ${head('n_h', 'n_lead')}
+    <section class="sec stone"><div class="wrap">
+      ${todoBox('nbp', ['n_todo1', 'n_todo2', 'n_todo3'])}
+      <div class="split">
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('traffic-cone')}</span><h3>${t('n_concept')}</h3></span></div>
+          <div class="card-body"><ol class="chain"><li class="link ${l && l.code === 200 ? 'on' : ''}">${t('n_c1')}</li><li class="link ${l && l.code === 404 ? 'on' : ''}">${t('n_c2')}</li><li class="link ${l && l.code === 400 ? 'on' : ''}">${t('n_c3')}</li></ol>
+          <p class="hint" style="margin-top:14px">${t('n_c4')}</p>
+          <details class="more"><summary>${t('n_more')}</summary><p>${t('n_moreTxt')}</p></details></div></div>
+        <div class="card" id="lab-nbp" data-status="${busy.nbp ? 'loading' : (l ? (l.code === 200 ? 'ok' : 'error') : 'idle')}" data-currency="${n.currency}" data-mode="${n.mode}" data-date="${n.date}" data-url="${esc(urlString(u))}" data-http="${l ? l.code : ''}">
+          <div class="card-head"><span class="tile-h"><span class="badge tone-green">${ic('banknote')}</span><h3>${t('lab')}: API NBP</h3></span><span class="edu-chip chip-blue">GET</span></div>
+          <div class="card-body">
+            <div class="grid2">
+              <div class="field"><label for="nbpCur">${t('currency')}</label><select class="input" id="nbpCur">${CURRENCIES.map(c => `<option value="${c}" ${c === n.currency ? 'selected' : ''}>${c} – ${t('cur_' + c)}</option>`).join('')}</select></div>
+              <div class="field"><span class="label">${t('mode')}</span><div class="edu-seg" role="group"><button type="button" data-mode="latest" class="${n.mode === 'latest' ? 'active' : ''}" aria-pressed="${n.mode === 'latest'}">${t('m_latest')}</button><button type="button" data-mode="date" class="${n.mode === 'date' ? 'active' : ''}" aria-pressed="${n.mode === 'date'}">${t('m_date')}</button></div></div>
+            </div>
+            ${n.mode === 'date' ? `<div class="field"><label for="nbpDate">${t('date')}</label><div class="row"><input class="input" style="max-width:220px" id="nbpDate" type="date" value="${n.date}" max="${isoDate(new Date())}"><span class="edu-chip ${isWeekend(n.date) ? 'chip-yellow' : ''}">${isWeekend(n.date) ? t('weekend') : t('weekday')}</span></div></div>` : ''}
+            <div class="subhead">${t('request')}</div>
+            <div class="url">${urlHtml(u)}</div>
+            <div class="legend"><span class="edu-chip chip-blue">${t('lg_host')}</span><span class="edu-chip tone-grape">${t('lg_path')}</span><span class="edu-chip chip-green">${t('lg_param')}</span></div>
+          </div>
+          <div class="card-foot"><button type="button" class="${isDone('nbp') ? 'btn-ghost' : 'edu-btn'}" data-act="nbp-send" ${busy.nbp ? 'disabled' : ''}>${ic('send')} ${busy.nbp ? t('sending') : t('send')}</button><span class="hint">${l ? t('timeMs', { ms: l.ms }) : ''}</span></div>
+        </div>
+      </div>
+    </div></section>
+    <section class="sec"><div class="wrap">
+      <div class="grid2">
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('braces')}</span><h3>${t('response')}</h3></span>${l ? statusChip(l.code) : ''}</div>
+          <div class="card-body">${l ? `<pre class="code">${typeof l.body === 'object' ? jsonHtml(l.body, ['mid', 'effectiveDate']) : esc(l.body)}</pre><p class="hint" style="margin-top:10px">${ok ? t('n_mid') : (l.code === 404 ? t('n_404', { body: esc(l.body) }) : '')}</p>` : `<p class="empty">${t('noResp')}</p>`}</div></div>
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('calculator')}</span><h3>${t('calc')}</h3></span></div>
+          <div class="card-body" id="calcBody">${calc}</div></div>
+      </div>
+    </div></section>
+    ${nextBar()}
+  </section>`;
+}
+
+// ─── Render: AI ─────────────────────────────────
+function aiBody(question, style) {
+  return { model: AI_MODEL, max_completion_tokens: 400, messages: [{ role: 'system', content: t('sys_' + style) }, { role: 'user', content: question }] };
+}
+function viewAi() {
+  const a = state.ai;
+  const q = a.question || t('a_default');
+  const body = aiBody(q, a.style);
+  const used = aiCallsUsed();
+  const left = Math.max(0, AI_CALL_LIMIT - used);
+  const l = a.last;
+  return `<section class="view" data-view="ai">
+    ${head('a_h', 'a_lead')}
+    <section class="sec stone"><div class="wrap">
+      ${todoBox('ai', ['a_todo1', 'a_todo2'])}
+      <ol class="chain flow" id="aiFlow" aria-label="flow">${[1, 2, 3, 4].map(i => `<li class="link ${busy.ai ? '' : (l && l.code === 200 ? 'on' : '')}" data-flow="${i}">${t('a_f' + i)}</li>`).join('')}</ol>
+      <div class="split">
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('key-round')}</span><h3>${t('a_concept')}</h3></span></div>
+          <div class="card-body"><ol class="chain"><li class="link">${t('a_c1')}</li><li class="link">${t('a_c2')}</li><li class="link">${t('a_c3')}</li></ol>
+          <details class="more"><summary>${t('a_more')}</summary><p>${t('a_moreTxt')}</p></details></div></div>
+        <div class="card" id="lab-ai" data-status="${busy.ai ? 'loading' : (l ? (l.code === 200 ? 'ok' : 'error') : 'idle')}" data-style="${a.style}" data-http="${l ? l.code : ''}" data-calls-left="${left}">
+          <div class="card-head"><span class="tile-h"><span class="badge tone-grape">${ic('sparkles')}</span><h3>${t('lab')}: OpenAI</h3></span><span class="edu-chip chip-blue">POST</span></div>
+          <div class="card-body">
+            <div class="field"><label for="aiQ">${t('question')}</label><textarea class="input" id="aiQ" rows="2">${esc(q)}</textarea>
+              <div class="row" style="margin-top:8px"><span class="hint">${t('a_sugg')}</span>${[1, 2, 3].map(i => `<button type="button" class="btn-ghost btn-sm" data-sugg="${i}">${t('a_s' + i)}</button>`).join('')}</div></div>
+            <div class="field"><span class="label">${t('style')}</span><div class="pills" role="group">${STYLES.map(s => `<button type="button" class="pill" data-style="${s}" aria-pressed="${s === a.style}">${t('st_' + s)}</button>`).join('')}</div></div>
+            <div class="subhead">${t('reqHeaders')}</div>
+            <pre class="code">Content-Type: application/json\n${esc(t('noAuth'))}</pre>
+            <div class="subhead">${t('reqBody')}</div>
+            <pre class="code" id="aiBodyPre">${jsonHtml(body, ['content'])}</pre>
+          </div>
+          <div class="card-foot"><button type="button" class="${isDone('ai') ? 'btn-ghost' : 'edu-btn'}" data-act="ai-send" ${busy.ai || left === 0 ? 'disabled' : ''}>${ic('send')} ${busy.ai ? t('sending') : t('send')}</button><span class="hint"><span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> · </span>${t('callsLeft', { n: left, max: AI_CALL_LIMIT })}</span></div>
+        </div>
+      </div>
+    </div></section>
+    <section class="sec"><div class="wrap">
+      <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('message-square-text')}</span><h3>${t('answer')}</h3></span>${l ? statusChip(l.code) : ''}</div>
+        <div class="card-body">
+          ${left === 0 ? `<p class="callout tone-red edu-block" role="status" style="margin-bottom:12px">${t('limitHit')}</p>` : ''}
+          ${busy.ai ? `<div class="answer loading">${t('sending')}</div>` : l ? (l.code === 200 ? `<div class="answer" id="aiAnswer">${esc(l.text)}</div>
+            <div class="readout" style="margin-top:12px" id="aiUsage" data-in="${l.usage.in}" data-out="${l.usage.out}"><span><b>${l.usage.in}</b>${t('tokensIn')}</span><span><b>${l.usage.out}</b>${t('tokensOut')}</span></div>
+            <p class="hint" style="margin-top:10px">${esc(t('st_' + l.style))} · ${t('timeMs', { ms: l.ms })} · model: ${esc(l.model)}</p>` : `<p class="callout tone-red edu-block" role="status">${esc(t('aiErr', { msg: l.msg }))}</p>`) : `<p class="empty">${t('noResp')}</p>`}
+        </div></div>
+    </div></section>
+    ${nextBar()}
+  </section>`;
+}
+
+// ─── Render: combine ────────────────────────────
+function combineQuestion() { const c = state.combine; return t('c_question', { loc: t('loc_' + c.city), cur: t('c_cur_' + c.currency) }); }
+function viewCombine() {
+  const c = state.combine;
+  const left = Math.max(0, AI_CALL_LIMIT - aiCallsUsed());
+  const preview = combineQuestion() + ((c.useWx || c.useNbp) ? `\n\n${t('dataHdr')}\n` + [c.useWx ? '• ' + t('dataWx', { loc: t('loc_' + c.city), time: '…', temp: '…' }) : '', c.useNbp ? '• ' + t('dataNbp', { date: '…', code: c.currency, mid: '…' }) : ''].filter(Boolean).join('\n') : '');
+  const col = (key, r) => `<div class="card" data-run="${key}" data-has="${!!r}"><div class="card-head"><span class="tile-h"><span class="badge ${key === 'with' ? 'tone-green' : 'tone-stone'}">${ic(key === 'with' ? 'database' : 'circle-dashed')}</span><h3>${t(key)}</h3></span></div>
+    <div class="card-body">${r ? `${r.data ? `<div class="subhead">${t('dataHdr')}</div><pre class="code">${esc(r.data)}</pre><div class="subhead">${t('answer')}</div>` : ''}<div class="answer">${esc(r.text)}</div>` : `<p class="empty">${t('notYet')}</p>`}</div></div>`;
+  return `<section class="view" data-view="combine">
+    ${head('c_h', 'c_lead')}
+    <section class="sec stone"><div class="wrap">
+      ${todoBox('combine', ['c_todo1', 'c_todo2'])}
+      <div class="split">
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('workflow')}</span><h3>${t('c_concept')}</h3></span></div>
+          <div class="card-body"><ol class="chain" id="combineChain">${[1, 2, 3, 4, 5].map(i => `<li class="link" data-k="${i}">${t('c_k' + i)}</li>`).join('')}</ol>
+          <p class="hint" style="margin-top:14px">${t('c_note')}</p></div></div>
+        <div class="card" id="lab-combine" data-status="${busy.combine ? 'loading' : 'idle'}" data-use-wx="${c.useWx}" data-use-nbp="${c.useNbp}" data-city="${c.city}" data-currency="${c.currency}">
+          <div class="card-head"><span class="tile-h"><span class="badge tone-yellow">${ic('link')}</span><h3>${t('lab')}: ${t('nav_combine')}</h3></span></div>
+          <div class="card-body">
+            <div class="grid2">
+              <div class="field"><label for="cCity">${t('city')}</label><select class="input" id="cCity">${CITIES.map(x => `<option value="${x.id}" ${x.id === c.city ? 'selected' : ''}>${t('city_' + x.id)}</option>`).join('')}</select></div>
+              <div class="field"><label for="cCur">${t('currency')}</label><select class="input" id="cCur">${CURRENCIES.map(x => `<option value="${x}" ${x === c.currency ? 'selected' : ''}>${x} – ${t('cur_' + x)}</option>`).join('')}</select></div>
+            </div>
+            <div class="pills" style="margin-bottom:16px"><label class="check"><input type="checkbox" id="cWx" ${c.useWx ? 'checked' : ''}>${ic('cloud-sun')} ${t('useWx')}</label><label class="check"><input type="checkbox" id="cNbp" ${c.useNbp ? 'checked' : ''}>${ic('banknote')} ${t('useNbp')}</label></div>
+            <div class="subhead">${t('prompt')}</div>
+            <pre class="code" id="cPrompt">${esc(preview)}</pre>
+          </div>
+          <div class="card-foot"><button type="button" class="${isDone('combine') ? 'btn-ghost' : 'edu-btn'}" data-act="combine-run" ${busy.combine || left === 0 ? 'disabled' : ''}>${ic('send')} ${busy.combine ? t('fetchingData') : t('run')}</button><span class="hint">${t('callsLeft', { n: left, max: AI_CALL_LIMIT })}</span></div>
+        </div>
+      </div>
+    </div></section>
+    <section class="sec"><div class="wrap">
+      ${left === 0 ? `<p class="callout tone-red edu-block" role="status" style="margin-bottom:14px">${t('limitHit')}</p>` : ''}
+      <div class="cmp">${col('without', c.without)}${col('with', c.with)}</div>
+    </div></section>
+    ${nextBar()}
+  </section>`;
+}
+
+// ─── Render: quiz ───────────────────────────────
+function viewQuiz() {
+  const missing = ['weather', 'nbp', 'ai', 'combine'].filter(s => !isDone(s));
+  if (missing.length) {
+    return `<section class="view" data-view="quiz" data-locked="true">
+      ${head('qz_h', 'qz_lead')}
+      <section class="sec stone"><div class="wrap">
+        <p class="callout tone-yellow edu-block" role="status">${ic('lock')} ${t('qz_locked', { missing: missing.map(s => t('nav_' + s)).join(', ') })}</p>
+        <div class="row" style="margin-top:16px"><button type="button" class="edu-btn" data-go="${missing[0]}">${t('qz_go', { name: t('nav_' + missing[0]) })} ${ic('arrow-right')}</button></div>
+      </div></section>
+      ${nextBar()}
+    </section>`;
+  }
+  const ans = state.quiz.answers;
+  const cur = ans.length;
+  const score = ans.filter((a, i) => a === QUIZ[i].correct).length;
+  const qs = QUIZ.map((item, i) => {
+    if (i > cur) return '';
+    const answered = i < cur;
+    return `<div class="q card" data-q="${i}" data-answered="${answered}"><div class="card-head"><span class="edu-overline" style="margin:0">${i + 1} / ${QUIZ.length}</span></div><div class="card-body">
+      <h3>${t(item.q)}</h3>
+      <div class="opts">${item.opts.map((o, j) => {
+        let st = '';
+        if (answered) { if (j === item.correct) st = 'correct'; else if (j === ans[i]) st = 'wrong'; }
+        return `<button type="button" class="opt" data-opt="${j}" data-selected="${answered && ans[i] === j}" data-correct="${answered ? j === item.correct : ''}" data-state="${st}" ${answered ? 'disabled' : ''}><kbd>${j + 1}</kbd><span>${t(o)}</span></button>`;
+      }).join('')}</div>
+      ${answered ? `<p class="fb ${ans[i] === item.correct ? 'ok' : 'bad'}">${ans[i] === item.correct ? t('correct') : t('wrong')}</p>` : ''}
+    </div></div>`;
+  }).join('');
+  const finished = cur === QUIZ.length;
+  return `<section class="view" data-view="quiz" data-locked="false">
+    ${head('qz_h', 'qz_lead')}
+    <section class="sec stone"><div class="wrap">
+      ${qs}
+      ${finished ? `<div class="card" id="results" data-score="${score}" data-total="${QUIZ.length}"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('trophy')}</span><h3>${t('result')}</h3></span></div>
+        <div class="card-body"><p class="score">${score}/${QUIZ.length}</p><p style="margin-top:8px">${t('resultTxt', { score, total: QUIZ.length })}</p><p style="margin-top:8px">${t('allDone')}</p></div>
+        <div class="card-foot"><button type="button" class="btn-ghost" data-act="quiz-retry">${ic('rotate-ccw')} ${t('retry')}</button></div></div>` : ''}
+    </div></section>
+    ${nextBar()}
+  </section>`;
+}
+
+// ─── Render: router ─────────────────────────────
+const VIEWS = { start: viewStart, weather: viewWeather, nbp: viewNbp, ai: viewAi, combine: viewCombine, quiz: viewQuiz };
+function render(opts = {}) {
+  const y = window.scrollY;
+  $main.classList.toggle('no-anim', !opts.animate);
+  $main.innerHTML = VIEWS[state.screen]();
+  renderChrome();
+  icons($main);
+  if (opts.keepScroll) window.scrollTo(0, y);
+}
+function go(step, focus = true) {
+  if (!STEPS.includes(step)) return;
+  state.screen = step;
+  state.visited[step] = true;
+  save();
+  if (location.hash !== '#' + step) history.replaceState(null, '', '#' + step);
+  render({ animate: true });
+  window.scrollTo(0, 0);
+  if (focus) { const h = $main.querySelector('.view-title'); if (h) h.focus({ preventScroll: true }); }
+  announce(t('nav_' + step));
+}
+
+// ─── Actions ────────────────────────────────────
+async function sendWeather() {
+  const w = state.weather;
+  if (!w.fields.length || busy.weather) return;
+  const u = wxUrl(w.city, w.fields);
+  busy.weather = true; render({ keepScroll: true });
+  const r = await timedFetch(urlString(u));
+  busy.weather = false;
+  const prevFields = w.last && w.last.code === 200 ? w.last.fields : null;
+  w.last = { ...r, city: w.city, fields: [...w.fields], urlObj: u };
+  if (r.code === 200) {
+    if (!w.citiesOk.includes(w.city)) w.citiesOk.push(w.city);
+    if (prevFields && prevFields.some(f => !w.fields.includes(f))) w.droppedField = true;
+  }
+  save(); render({ keepScroll: true });
+  announce(r.code === 200 ? t('st200') : t('stErr', { code: r.code }));
+}
+async function sendNbp() {
+  const n = state.nbp;
+  if (busy.nbp) return;
+  const u = nbpUrl(n.currency, n.mode, n.date);
+  busy.nbp = true; render({ keepScroll: true });
+  const r = await timedFetch(urlString(u));
+  busy.nbp = false;
+  n.last = { ...r, mode: n.mode };
+  if (r.code === 404 && n.mode === 'date') n.seen404 = true;
+  if (r.code === 200 && r.body && r.body.rates) {
+    const rate = r.body.rates[0];
+    n.lastRate = { code: r.body.code, mid: rate.mid, date: rate.effectiveDate };
+    if (n.mode === 'date') n.seenDated200 = true; else n.seenLatest200 = true;
+  }
+  save(); render({ keepScroll: true });
+  announce(r.code === 200 ? t('st200') : (r.code === 404 ? t('st404') : t('stErr', { code: r.code })));
+}
+async function callAi(body) {
+  bumpAiCalls();
+  const r = await timedFetch(AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let b = r.body; if (Array.isArray(b)) b = b[0];
+  const text = b && b.choices && b.choices[0] && b.choices[0].message ? (b.choices[0].message.content || '').trim() : '';
+  if (r.code === 200 && text) return { code: 200, text, ms: r.ms, model: b.model || body.model, usage: { in: b.usage ? b.usage.prompt_tokens : 0, out: b.usage ? b.usage.completion_tokens : 0 } };
+  const msg = r.code === 0 ? t('stNet') : (b && b.error ? (b.error.message || JSON.stringify(b.error)).slice(0, 140) : 'HTTP ' + r.code);
+  return { code: r.code || 0, msg, ms: r.ms };
+}
+async function sendAi() {
+  const a = state.ai;
+  if (busy.ai || aiCallsUsed() >= AI_CALL_LIMIT) return;
+  const q = (a.question || t('a_default')).trim();
+  if (!q) return;
+  busy.ai = true; render({ keepScroll: true });
+  animateFlow();
+  const res = await callAi(aiBody(q, a.style));
+  busy.ai = false;
+  a.last = { ...res, style: a.style };
+  if (res.code === 200 && !a.okStyles.includes(a.style)) a.okStyles.push(a.style);
+  save(); render({ keepScroll: true });
+  announce(res.code === 200 ? t('answer') + ': ' + res.text.slice(0, 200) : t('aiErr', { msg: res.msg }));
+}
+function animateFlow() {
+  const links = [...document.querySelectorAll('#aiFlow .link')];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  links.forEach((el, i) => setTimeout(() => { if (busy.ai) { links.forEach(x => x.classList.remove('on')); el.classList.add('on'); } }, i * 500));
+}
+async function runCombine() {
+  const c = state.combine;
+  if (busy.combine || aiCallsUsed() >= AI_CALL_LIMIT) return;
+  busy.combine = true; render({ keepScroll: true });
+  const chain = [...document.querySelectorAll('#combineChain .link')];
+  const light = i => chain.forEach((el, j) => el.classList.toggle('on', j === i));
+  const lines = [];
+  if (c.useWx) {
+    light(0);
+    const u = wxUrl(c.city, ['temperature_2m']);
+    const r = await timedFetch(urlString(u));
+    if (r.code === 200 && r.body.current) lines.push('• ' + t('dataWx', { loc: t('loc_' + c.city), time: (r.body.current.time || '').slice(11, 16), temp: fmt(r.body.current.temperature_2m, 1) }));
+  }
+  if (c.useNbp) {
+    light(1);
+    const r = await timedFetch(urlString(nbpUrl(c.currency, 'latest')));
+    if (r.code === 200 && r.body.rates) lines.push('• ' + t('dataNbp', { date: r.body.rates[0].effectiveDate, code: c.currency, mid: fmt(r.body.rates[0].mid, 4) }));
+  }
+  light(2);
+  const data = lines.join('\n');
+  const question = combineQuestion() + (data ? `\n\n${t('dataHdr')}\n${data}` : '');
+  light(3);
+  const res = await callAi({ model: AI_MODEL, max_completion_tokens: 300, messages: [{ role: 'system', content: t('c_sys') }, { role: 'user', content: question }] });
+  light(4);
+  busy.combine = false;
+  const entry = { text: res.code === 200 ? res.text : t('aiErr', { msg: res.msg }), data, ok: res.code === 200 };
+  if (res.code === 200) { if (data && c.useWx && c.useNbp) c.with = entry; else if (!data) c.without = entry; else c.with = c.with || null; }
+  if (res.code === 200 && data && !(c.useWx && c.useNbp)) c.partial = entry;
+  save(); render({ keepScroll: true });
+  if (res.code === 200 && data && !(c.useWx && c.useNbp)) {
+    // one source only: show it in the "with" column, but the task needs both
+    const col = $main.querySelector('[data-run="with"] .card-body');
+    if (col) col.innerHTML = `<div class="subhead">${t('dataHdr')}</div><pre class="code">${esc(data)}</pre><div class="subhead">${t('answer')}</div><div class="answer">${esc(res.text)}</div><p class="hint" style="margin-top:10px">${esc(t('c_todo2'))}</p>`;
+  }
+  announce(entry.text.slice(0, 200));
+}
+
+// ─── Event listeners ────────────────────────────
+document.addEventListener('click', e => {
+  const goBtn = e.target.closest('[data-go]');
+  if (goBtn) { go(goBtn.dataset.go); return; }
+  const langBtn = e.target.closest('#langSeg button');
+  if (langBtn) { lang = langBtn.dataset.lang; localStorage.setItem('lang', lang); render({ keepScroll: true }); return; }
+  const act = e.target.closest('[data-act]');
+  if (act) {
+    const a = act.dataset.act;
+    if (a === 'reset-ask') { resetAsking = true; renderChrome(); $reset.querySelector('[data-act="reset-no"]').focus(); }
+    else if (a === 'reset-no') { resetAsking = false; renderChrome(); }
+    else if (a === 'reset-yes') { resetAsking = false; state = freshState(); save(); go('start'); }
+    else if (a === 'play') playAnalogy();
+    else if (a === 'wx-send') sendWeather();
+    else if (a === 'nbp-send') sendNbp();
+    else if (a === 'ai-send') sendAi();
+    else if (a === 'combine-run') runCombine();
+    else if (a === 'quiz-retry') { state.quiz.answers = []; save(); render({ keepScroll: true }); }
+    return;
+  }
+  const city = e.target.closest('[data-city].pill');
+  if (city) { state.weather.city = city.dataset.city; save(); render({ keepScroll: true }); return; }
+  const mode = e.target.closest('[data-mode]');
+  if (mode && mode.tagName === 'BUTTON') { state.nbp.mode = mode.dataset.mode; save(); render({ keepScroll: true }); return; }
+  const style = e.target.closest('[data-style].pill');
+  if (style) { state.ai.style = style.dataset.style; save(); render({ keepScroll: true }); return; }
+  const sugg = e.target.closest('[data-sugg]');
+  if (sugg) { state.ai.question = t('a_s' + sugg.dataset.sugg); save(); render({ keepScroll: true }); return; }
+  const opt = e.target.closest('.opt');
+  if (opt && !opt.disabled) answerQuiz(Number(opt.dataset.opt));
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.field) {
+    const f = state.weather.fields;
+    if (el.checked && !f.includes(el.dataset.field)) f.push(el.dataset.field);
+    if (!el.checked) state.weather.fields = f.filter(x => x !== el.dataset.field);
+    state.weather.fields = WX_FIELDS.map(x => x.id).filter(id => state.weather.fields.includes(id));
+    save(); render({ keepScroll: true }); return;
+  }
+  if (el.id === 'nbpCur') { state.nbp.currency = el.value; save(); render({ keepScroll: true }); }
+  else if (el.id === 'nbpDate') { if (el.value) state.nbp.date = el.value; save(); render({ keepScroll: true }); }
+  else if (el.id === 'cCity') { state.combine.city = el.value; save(); render({ keepScroll: true }); }
+  else if (el.id === 'cCur') { state.combine.currency = el.value; save(); render({ keepScroll: true }); }
+  else if (el.id === 'cWx') { state.combine.useWx = el.checked; save(); render({ keepScroll: true }); }
+  else if (el.id === 'cNbp') { state.combine.useNbp = el.checked; save(); render({ keepScroll: true }); }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'aiQ') {
+    state.ai.question = el.value; save();
+    const pre = document.getElementById('aiBodyPre');
+    if (pre) pre.innerHTML = jsonHtml(aiBody(el.value, state.ai.style), ['content']);
+  } else if (el.id === 'nbpAmount') {
+    const v = Math.max(0, Number(el.value) || 0);
+    state.nbp.amount = v;
+    if (state.nbp.lastRate) {
+      const firstUse = !state.nbp.calcUsed && state.nbp.seenLatest200;
+      if (state.nbp.seenLatest200) state.nbp.calcUsed = true;
+      save();
+      const r = state.nbp.lastRate, res = v / r.mid;
+      const out = document.getElementById('calcOut');
+      if (out) { out.dataset.result = res.toFixed(2); out.querySelector('b').textContent = `${fmt(res)} ${r.code}`; }
+      if (firstUse) { // task list and next button depend on it
+        const todo = $main.querySelector('[data-todo="nbp"]');
+        if (todo) { todo.outerHTML = todoBox('nbp', ['n_todo1', 'n_todo2', 'n_todo3']); icons($main.querySelector('[data-todo="nbp"]')); }
+        const nb = $main.querySelector('.next-bar'); if (nb) { nb.outerHTML = nextBar(); icons($main.querySelector('.next-bar')); }
+        const sb = $main.querySelector('[data-act="nbp-send"]'); if (sb) sb.className = 'btn-ghost';
+        renderChrome();
+      }
+    }
+  }
+});
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.id === 'aiQ') { e.preventDefault(); sendAi(); return; }
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.altKey || e.ctrlKey || e.metaKey) return;
+  const i = STEPS.indexOf(state.screen);
+  if (e.key === 'ArrowRight' && i < STEPS.length - 1) { e.preventDefault(); go(STEPS[i + 1]); }
+  else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); go(STEPS[i - 1]); }
+  else if (state.screen === 'quiz' && /^[1-9]$/.test(e.key)) {
+    const n = Number(e.key) - 1;
+    const cur = state.quiz.answers.length;
+    if (cur < QUIZ.length && n < QUIZ[cur].opts.length && $main.querySelector('[data-locked="false"]')) answerQuiz(n);
+  }
+});
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (STEPS.includes(h) && h !== state.screen) go(h); });
+function answerQuiz(n) {
+  const cur = state.quiz.answers.length;
+  if (cur >= QUIZ.length || n < 0 || n >= QUIZ[cur].opts.length) return;
+  state.quiz.answers.push(n);
+  save(); render({ keepScroll: true });
+  announce(n === QUIZ[cur].correct ? t('correct') : t('wrong'));
+  const nextQ = $main.querySelector(`[data-q="${cur + 1}"]`) || document.getElementById('results');
+  if (nextQ) nextQ.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function playAnalogy() {
+  const links = [...document.querySelectorAll('#analogy .link')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finish = () => { state.start.played = true; save(); render({ keepScroll: true }); document.querySelectorAll('#analogy .link').forEach(l => l.classList.add('on')); };
+  if (reduce) { finish(); return; }
+  links.forEach(l => l.classList.remove('on'));
+  links.forEach((el, i) => setTimeout(() => { links.forEach(x => x.classList.remove('on')); el.classList.add('on'); announce(el.textContent); }, i * 900));
+  setTimeout(finish, links.length * 900);
+}
+
+// ─── Init ───────────────────────────────────────
+(() => {
+  const h = location.hash.slice(1);
+  if (STEPS.includes(h)) state.screen = h;
+  state.visited[state.screen] = true;
+  save();
+  render();
+  addEventListener('load', () => icons());
+  // ─── Reveal ───
+  const FONT_WAIT_MS = 1500;
+  const BRAND_FONTS = ['400 1em Outfit', '700 1em Outfit', '400 1em "IBM Plex Sans"', '600 1em "IBM Plex Sans"', '400 1em "Roboto Mono"'];
+  Promise.race([
+    Promise.all(BRAND_FONTS.map(f => document.fonts.load(f).catch(() => null))),
+    new Promise(r => setTimeout(r, FONT_WAIT_MS)),
+  ]).then(() => document.documentElement.classList.add('app-ready'));
+})();
+</script>
+</body>
+</html>
