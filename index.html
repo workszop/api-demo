@@ -316,6 +316,9 @@ main { padding: 0; }
 .link:not(:last-child)::after { content: "↓"; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); line-height: 24px; font-family: var(--font-mono); font-weight: 500; color: var(--ink-2); }
 .link.on { background: var(--yellow); color: var(--on-primary); border-color: var(--yellow); }
 .chain-h { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px; }
+.pair { align-items: start; }
+.pair > #ai-answer { position: sticky; top: 72px; }
+.chain-h.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .chain-h .link:not(:last-child)::after { content: "→"; top: 50%; left: 100%; transform: translate(6px, -50%); }
 
 /* folds */
@@ -447,9 +450,10 @@ footer.edu-foot { padding: 18px var(--gutter) 28px; border-top: 1px solid var(--
 footer.edu-foot a { color: var(--ink); }
 
 /* ─── Mobile ───────────────────────────────────── */
-@media (max-width: 1100px) { .edu-app-title { font-size: 30px; } .chain-h { grid-template-columns: 1fr; gap: 24px; } .chain-h .link:not(:last-child)::after { content: "↓"; top: 100%; left: 50%; transform: translateX(-50%); } }
+@media (max-width: 1100px) { .edu-app-title { font-size: 30px; } .chain-h, .chain-h.c4 { grid-template-columns: 1fr; gap: 24px; } .chain-h .link:not(:last-child)::after { content: "↓"; top: 100%; left: 50%; transform: translateX(-50%); } }
 @media (max-width: 900px) {
   .split, .grid3, .grid2, .cmp { grid-template-columns: minmax(0, 1fr); }
+  .pair > #ai-answer { position: static; }
   .flow { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .flow .link:not(:last-child)::after { content: "↓"; top: 100%; left: 50%; transform: translateX(-50%); }
   .edu-app-title { font-size: 24px; }
@@ -498,9 +502,11 @@ footer.edu-foot a { color: var(--ink); }
 <script>
 // ─── Constants ──────────────────────────────────
 const STORE_KEY = 'apiDemo.v1';
-const AI_PROXY = 'https://agent.andrzey-jankowski.workers.dev/';
+// Class proxy (worker/): checks the class code, adds the OpenAI key, counts the class's daily calls. ?ai=<url> overrides.
+const AI_URL = (() => { const q = new URLSearchParams(location.search).get('ai'); return (q && /^https?:\/\//.test(q) ? q : 'https://api-demo-api.andrzey-jankowski.workers.dev').replace(/\/$/, ''); })();
+const CODE_KEY = 'apiDemo.code';
+const CODE_OK_KEY = 'apiDemo.codeOk';
 const AI_MODEL = 'gpt-6-luna';
-const AI_CALL_LIMIT = 40;
 const WEATHER_HOST = 'https://api.open-meteo.com';
 const WEATHER_PATH = '/v1/forecast';
 const NBP_HOST = 'https://api.nbp.pl';
@@ -545,7 +551,7 @@ const T = {
     nav_start: 'Co to jest API', nav_weather: 'Pogoda', nav_nbp: 'Kursy walut', nav_ai: 'AI', nav_combine: 'Połącz API', nav_quiz: 'Quiz',
     next: 'Dalej: {name}', prev: 'Wstecz', keysHint: 'zmieniają krok',
     todo: 'Do zrobienia',
-    foot: 'Dane na żywo: pogoda z Open-Meteo (open-meteo.com, bez klucza), kursy walut z API Narodowego Banku Polskiego (api.nbp.pl), odpowiedzi AI z modelu OpenAI przez pośrednika edulab.',
+    foot: 'Dane na żywo: pogoda z Open-Meteo (open-meteo.com, bez klucza), kursy walut z API Narodowego Banku Polskiego (api.nbp.pl), odpowiedzi AI z modelu OpenAI przez pośrednika edulab, po podaniu kodu zajęć.',
     // start
     s_h: 'Co to jest API?',
     s_lead: 'API to umówiony sposób, w jaki jeden program prosi drugi o dane albo usługę. Twoja aplikacja wysyła zapytanie, serwer odsyła odpowiedź. Wszystko według zasad, które obie strony znają z góry. W tej lekcji zapytasz trzy prawdziwe serwisy: o pogodę, o kurs walut i o odpowiedź AI.',
@@ -634,14 +640,16 @@ const T = {
     weekend: 'weekend', weekday: 'dzień roboczy',
     // ai
     a_h: 'AI też jest usługą za API',
-    a_lead: 'Model AI działa na serwerach OpenAI. Wysyłasz mu tekst, on odsyła tekst i rachunek w tokenach. Takie API jest płatne, więc wymaga tajnego klucza. Klucz nie może być w kodzie strony, bo każdy mógłby go skopiować. Dlatego zapytanie idzie przez pośrednika, który dokłada klucz po swojej stronie.',
+    a_lead: 'Model AI działa na serwerach OpenAI. Wysyłasz mu tekst, on odsyła tekst i rachunek w tokenach. Takie API jest płatne, więc wymaga tajnego klucza. Klucz nie może być w kodzie strony, bo każdy mógłby go skopiować. Dlatego zapytanie idzie przez pośrednika. Pośrednik sprawdza kod zajęć, który dostajesz od prowadzącego, i dopiero wtedy dokłada klucz po swojej stronie.',
+    a_todo0: 'Wpisz kod zajęć od prowadzącego i kliknij „Sprawdź kod”.',
     a_todo1: 'Zadaj pytanie i wyślij. Sprawdź, ile tokenów kosztowało zapytanie i odpowiedź.',
     a_todo2: 'Zmień styl odpowiedzi i wyślij to samo pytanie. Zobacz, jak zmieniła się instrukcja w zapytaniu i sama odpowiedź.',
-    a_f1: '<b>Przeglądarka</b><br>wysyła pytanie bez klucza', a_f2: '<b>Pośrednik</b><br>dokłada tajny klucz', a_f3: '<b>OpenAI</b><br>model pisze odpowiedź', a_f4: '<b>Odpowiedź</b><br>tekst i rachunek w tokenach',
+    a_f1: '<b>Przeglądarka</b><br>wysyła pytanie i kod zajęć, bez klucza', a_f2: '<b>Pośrednik</b><br>sprawdza kod i dokłada tajny klucz', a_f3: '<b>OpenAI</b><br>model pisze odpowiedź', a_f4: '<b>Odpowiedź</b><br>tekst i rachunek w tokenach',
     a_concept: 'Czym to zapytanie różni się od pogody',
     a_c1: 'Pogoda to <b>GET</b>: wszystko jest w adresie. Tu jest <b>POST</b>: pytanie jedzie w treści zapytania, bo bywa długie.',
     a_c2: 'Treść to JSON z nazwą modelu i listą wiadomości: instrukcja (system) i pytanie (user).',
     a_c3: 'Każde zapytanie kosztuje. Płaci się za tokeny wejścia (pytanie) i wyjścia (odpowiedź).',
+    a_c4: 'Kod zajęć to przepustka do pośrednika, a nie klucz OpenAI. Prowadzący może go zmienić po zajęciach, a pośrednik pilnuje dziennego limitu zapytań całej klasy.',
     a_more: 'Co by się stało, gdyby klucz był w stronie?',
     a_moreTxt: 'Każdy może podejrzeć kod strony w przeglądarce. Kto skopiuje klucz, może wysyłać zapytania na Twój rachunek. Takie wycieki zdarzają się naprawdę: boty przeszukują internet w poszukiwaniu kluczy w kodzie stron.',
     question: 'Twoje pytanie', style: 'Styl odpowiedzi',
@@ -652,10 +660,12 @@ const T = {
     a_default: 'Do czego firmy używają API?',
     a_sugg: 'Podpowiedzi:', a_s1: 'Do czego firmy używają API?', a_s2: 'Czym jest kurs średni NBP?', a_s3: 'Jak powstaje prognoza pogody?',
     reqBody: 'Treść zapytania (to wysyła przeglądarka)', reqHeaders: 'Nagłówki',
-    noAuth: 'Authorization: brak – klucz dokłada pośrednik',
+    noAuth: 'Authorization: brak – klucz OpenAI dokłada pośrednik',
+    code: 'Kod zajęć', codePh: 'kod od prowadzącego', codeCheck: 'Sprawdź kod', codeChecking: 'Sprawdzam…', codeOk: 'kod przyjęty', codeBad: 'nieprawidłowy kod zajęć', codeEmpty: 'wpisz kod',
+    codeHint: 'Kod dostajesz od prowadzącego. Bez niego pośrednik odrzuci zapytanie do AI (błąd 401).', classUsage: 'Zapytania całej klasy dziś: {calls} z {limit}.', needCode: 'Najpierw wpisz i sprawdź kod zajęć.', noCodeYet: '(jeszcze brak)',
+    cachedNote: 'odpowiedź z pamięci pośrednika: to samo pytanie już padło, więc nic nie kosztowała',
     answer: 'Odpowiedź modelu', tokensIn: 'tokeny pytania', tokensOut: 'tokeny odpowiedzi',
-    callsLeft: 'Pozostało zapytań do AI w tej przeglądarce: {n} z {max}',
-    limitHit: 'Wykorzystano limit zapytań do AI w tej przeglądarce. Przycisk „Zacznij od nowa” go nie zeruje.',
+    limitHit: 'Dzienny limit zapytań klasy ({limit}) jest wyczerpany. Spróbuj jutro albo daj znać prowadzącemu.',
     aiErr: 'Nie udało się połączyć z modelem ({msg}). Sprawdź internet i spróbuj ponownie.',
     ctrlEnter: 'Ctrl+Enter wysyła',
     // combine
@@ -700,7 +710,7 @@ const T = {
     nav_start: 'What is an API', nav_weather: 'Weather', nav_nbp: 'Exchange rates', nav_ai: 'AI', nav_combine: 'Combine APIs', nav_quiz: 'Quiz',
     next: 'Next: {name}', prev: 'Back', keysHint: 'change step',
     todo: 'To do',
-    foot: 'Live data: weather from Open-Meteo (open-meteo.com, no key), exchange rates from the National Bank of Poland API (api.nbp.pl), AI answers from an OpenAI model through the edulab proxy.',
+    foot: 'Live data: weather from Open-Meteo (open-meteo.com, no key), exchange rates from the National Bank of Poland API (api.nbp.pl), AI answers from an OpenAI model through the edulab proxy, with a class code.',
     s_h: 'What is an API?',
     s_lead: 'An API is an agreed way for one program to ask another for data or a service. Your app sends a request and the server sends back a response, following rules both sides know in advance. In this lesson you will ask three real services: for the weather, for an exchange rate and for an AI answer.',
     s_analogy: 'An API is like a wall socket',
@@ -785,14 +795,16 @@ const T = {
     n_404: 'The server answered "{body}". NBP published no rate table on that day.',
     weekend: 'weekend', weekday: 'working day',
     a_h: 'AI is a service behind an API too',
-    a_lead: 'An AI model runs on OpenAI\'s servers. You send it text; it sends back text and a bill in tokens. Such an API is paid, so it needs a secret key. The key can\'t sit in the page\'s code, because anyone could copy it. That is why the request goes through a proxy that adds the key on its side.',
+    a_lead: 'An AI model runs on OpenAI\'s servers. You send it text; it sends back text and a bill in tokens. Such an API is paid, so it needs a secret key. The key can\'t sit in the page\'s code, because anyone could copy it. That is why the request goes through a proxy. The proxy checks the class code you get from your trainer and only then adds the key on its side.',
+    a_todo0: 'Type the class code from your trainer and click "Check code".',
     a_todo1: 'Ask a question and send it. Check how many tokens the question and the answer cost.',
     a_todo2: 'Change the answer style and send the same question. See how the instruction in the request and the answer changed.',
-    a_f1: '<b>Browser</b><br>sends the question without a key', a_f2: '<b>Proxy</b><br>adds the secret key', a_f3: '<b>OpenAI</b><br>the model writes the answer', a_f4: '<b>Response</b><br>text and a bill in tokens',
+    a_f1: '<b>Browser</b><br>sends the question and class code, no key', a_f2: '<b>Proxy</b><br>checks the code and adds the secret key', a_f3: '<b>OpenAI</b><br>the model writes the answer', a_f4: '<b>Response</b><br>text and a bill in tokens',
     a_concept: 'How this request differs from the weather one',
     a_c1: 'Weather is <b>GET</b>: everything is in the address. This is <b>POST</b>: the question travels in the request body, because it can be long.',
     a_c2: 'The body is JSON with the model name and a list of messages: the instruction (system) and the question (user).',
     a_c3: 'Every request costs money. You pay for input tokens (question) and output tokens (answer).',
+    a_c4: 'The class code is a pass to the proxy, not the OpenAI key. The trainer can change it after class, and the proxy enforces a daily limit for the whole class.',
     a_more: 'What if the key were in the page?',
     a_moreTxt: 'Anyone can view a page\'s code in the browser. Whoever copies the key can send requests on your bill. Such leaks really happen: bots scan the web for keys left in page code.',
     question: 'Your question', style: 'Answer style',
@@ -803,10 +815,12 @@ const T = {
     a_default: 'What do companies use APIs for?',
     a_sugg: 'Suggestions:', a_s1: 'What do companies use APIs for?', a_s2: 'What is the NBP mid exchange rate?', a_s3: 'How is a weather forecast made?',
     reqBody: 'Request body (this is what the browser sends)', reqHeaders: 'Headers',
-    noAuth: 'Authorization: none – the proxy adds the key',
+    noAuth: 'Authorization: none – the proxy adds the OpenAI key',
+    code: 'Class code', codePh: 'code from your trainer', codeCheck: 'Check code', codeChecking: 'Checking…', codeOk: 'code accepted', codeBad: 'wrong class code', codeEmpty: 'type the code',
+    codeHint: 'You get the code from your trainer. Without it the proxy rejects the AI request (error 401).', classUsage: 'Requests by the whole class today: {calls} of {limit}.', needCode: 'First type and check the class code.', noCodeYet: '(not yet)',
+    cachedNote: 'answer from the proxy\'s memory: this exact question was asked before, so it cost nothing',
     answer: 'Model answer', tokensIn: 'question tokens', tokensOut: 'answer tokens',
-    callsLeft: 'AI requests left in this browser: {n} of {max}',
-    limitHit: 'The AI request limit for this browser is used up. "Start over" does not reset it.',
+    limitHit: 'The class\'s daily request limit ({limit}) is used up. Try tomorrow or tell your trainer.',
     aiErr: 'Could not reach the model ({msg}). Check your connection and try again.',
     ctrlEnter: 'Ctrl+Enter sends',
     c_h: 'Combine APIs: AI with current data',
@@ -887,11 +901,19 @@ function loadState() {
   } catch { return freshState(); }
 }
 let state = loadState();
-const busy = { weather: false, nbp: false, ai: false, combine: false };
+const busy = { weather: false, nbp: false, ai: false, combine: false, code: false };
 let resetAsking = false;
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} }
-function aiCallsUsed() { return Number(localStorage.getItem('apiDemo.aiCalls') || 0); }
-function bumpAiCalls() { localStorage.setItem('apiDemo.aiCalls', String(aiCallsUsed() + 1)); }
+// Class code: kept apart from progress, so "Start over" does not ask students for it again.
+let classCode = localStorage.getItem(CODE_KEY) || '';
+let codeMsg = '';
+let classUsage = null;
+const codeVerified = () => !!classCode && localStorage.getItem(CODE_OK_KEY) === classCode;
+function saveCode(code, ok) {
+  classCode = code;
+  localStorage.setItem(CODE_KEY, code);
+  if (ok) localStorage.setItem(CODE_OK_KEY, code); else localStorage.removeItem(CODE_OK_KEY);
+}
 
 // ─── Done rules (guide the whole path) ──────────
 function tasks(step) {
@@ -900,7 +922,7 @@ function tasks(step) {
     case 'start': return [s.start.played, !!s.visited.weather];
     case 'weather': return [s.weather.citiesOk.length >= 1, s.weather.citiesOk.length >= 2, s.weather.droppedField];
     case 'nbp': return [s.nbp.seen404, s.nbp.seenDated200, s.nbp.seenLatest200 && s.nbp.calcUsed];
-    case 'ai': return [s.ai.okStyles.length >= 1, s.ai.okStyles.length >= 2];
+    case 'ai': return [codeVerified(), s.ai.okStyles.length >= 1, s.ai.okStyles.length >= 2];
     case 'combine': return [!!s.combine.without, !!s.combine.with];
     case 'quiz': return [s.quiz.answers.length === QUIZ.length];
   }
@@ -952,6 +974,17 @@ function docsBlock(keys) {
     <div class="row">${keys.map(k => `<a class="doc-link" data-doc="${k}" href="${DOCS[k][lang]}" target="_blank" rel="noopener">${ic('book-open')}<span>${t('doc_' + k)}</span>${ic('external-link')}<span class="sr-only"> ${t('newTab')}</span></a>`).join('')}</div>
     <p class="hint" style="margin:6px 0 0">${t('docsHint')}</p></div>`;
 }
+function codeCard() {
+  const ok = codeVerified();
+  return `<div class="field docs" id="codeBox" data-code-ok="${ok}">
+    <label for="classCode">${t('code')}</label>
+    <div class="row"><input class="input" id="classCode" type="text" autocomplete="off" spellcheck="false" style="max-width:240px;font-family:var(--font-mono)" value="${esc(classCode)}" placeholder="${t('codePh')}">
+      <button type="button" class="${ok ? 'btn-ghost' : 'edu-btn'} btn-sm" data-act="code-check" ${busy.code ? 'disabled' : ''}>${ic('shield-check')} ${busy.code ? t('codeChecking') : t('codeCheck')}</button>
+      ${ok ? `<span class="edu-chip chip-green" data-code-state="ok">${ic('circle-check')} ${t('codeOk')}</span>` : (codeMsg ? `<span class="edu-chip chip-red" data-code-state="bad" role="status">${ic('circle-x')} ${esc(codeMsg)}</span>` : '')}</div>
+    <p class="hint" style="margin:6px 0 0">${ok && classUsage ? t('classUsage', classUsage) : t('codeHint')}</p></div>`;
+}
+const maskCode = () => classCode ? '•'.repeat(Math.min(classCode.length, 10)) : t('noCodeYet');
+const aiFailText = l => l.full ? l.msg : t('aiErr', { msg: l.msg });
 function wxUrl(city, fields) {
   const c = CITIES.find(x => x.id === city);
   return { host: WEATHER_HOST, path: WEATHER_PATH, params: [['latitude', c.lat], ['longitude', c.lon], ['current', fields.join(',')], ['timezone', 'Europe/Warsaw']] };
@@ -1180,42 +1213,41 @@ function viewAi() {
   const a = state.ai;
   const q = a.question || t('a_default');
   const body = aiBody(q, a.style);
-  const used = aiCallsUsed();
-  const left = Math.max(0, AI_CALL_LIMIT - used);
+  const ok = codeVerified();
   const l = a.last;
   return `<section class="view" data-view="ai">
     ${head('a_h', 'a_lead')}
     <section class="sec stone"><div class="wrap">
-      ${todoBox('ai', ['a_todo1', 'a_todo2'])}
+      ${todoBox('ai', ['a_todo0', 'a_todo1', 'a_todo2'])}
       <ol class="chain flow" id="aiFlow" aria-label="flow">${[1, 2, 3, 4].map(i => `<li class="link ${busy.ai ? '' : (l && l.code === 200 ? 'on' : '')}" data-flow="${i}">${t('a_f' + i)}</li>`).join('')}</ol>
-      <div class="split">
-        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('key-round')}</span><h3>${t('a_concept')}</h3></span></div>
-          <div class="card-body"><ol class="chain"><li class="link">${t('a_c1')}</li><li class="link">${t('a_c2')}</li><li class="link">${t('a_c3')}</li></ol>
-          <details class="more"><summary>${t('a_more')}</summary><p>${t('a_moreTxt')}</p></details></div></div>
-        <div class="card" id="lab-ai" data-status="${busy.ai ? 'loading' : (l ? (l.code === 200 ? 'ok' : 'error') : 'idle')}" data-style="${a.style}" data-http="${l ? l.code : ''}" data-calls-left="${left}">
+      <div class="grid2 pair" id="aiPair">
+        <div class="card" id="lab-ai" data-status="${busy.ai ? 'loading' : (l ? (l.code === 200 ? 'ok' : 'error') : 'idle')}" data-style="${a.style}" data-http="${l ? l.code : ''}" data-code-ok="${ok}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-grape">${ic('sparkles')}</span><h3>${t('lab')}: OpenAI</h3></span><span class="edu-chip chip-blue">POST</span></div>
           <div class="card-body">
             ${docsBlock(['ai'])}
+            ${codeCard()}
             <div class="field"><label for="aiQ">${t('question')}</label><textarea class="input" id="aiQ" rows="2">${esc(q)}</textarea>
               <div class="row" style="margin-top:8px"><span class="hint">${t('a_sugg')}</span>${[1, 2, 3].map(i => `<button type="button" class="btn-ghost btn-sm" data-sugg="${i}">${t('a_s' + i)}</button>`).join('')}</div></div>
             <div class="field"><span class="label">${t('style')}</span><div class="pills" role="group">${STYLES.map(s => `<button type="button" class="pill" data-style="${s}" aria-pressed="${s === a.style}">${t('st_' + s)}</button>`).join('')}</div></div>
             <div class="subhead">${t('reqHeaders')}</div>
-            <pre class="code">Content-Type: application/json\n${esc(t('noAuth'))}</pre>
+            <pre class="code" id="aiHeaders">Content-Type: application/json\nX-Class-Code: ${esc(maskCode())}\n${esc(t('noAuth'))}</pre>
             <div class="subhead">${t('reqBody')}</div>
             <pre class="code" id="aiBodyPre">${jsonHtml(body, ['content'])}</pre>
           </div>
-          <div class="card-foot"><button type="button" class="${isDone('ai') ? 'btn-ghost' : 'edu-btn'}" data-act="ai-send" ${busy.ai || left === 0 ? 'disabled' : ''}>${ic('send')} ${busy.ai ? t('sending') : t('send')}</button><span class="hint"><span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> · </span>${t('callsLeft', { n: left, max: AI_CALL_LIMIT })}</span></div>
+          <div class="card-foot"><button type="button" class="${isDone('ai') || !ok ? 'btn-ghost' : 'edu-btn'}" data-act="ai-send" ${busy.ai || !ok ? 'disabled' : ''}>${ic('send')} ${busy.ai ? t('sending') : t('send')}</button><span class="hint">${ok ? `<span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>` : t('needCode')}</span></div>
         </div>
+      <div class="card" id="ai-answer"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('message-square-text')}</span><h3>${t('answer')}</h3></span>${l ? statusChip(l.code) : ''}</div>
+        <div class="card-body">
+          ${busy.ai ? `<div class="answer loading">${t('sending')}</div>` : l ? (l.code === 200 ? `<div class="answer" id="aiAnswer">${esc(l.text)}</div>
+            <div class="readout" style="margin-top:12px" id="aiUsage" data-in="${l.usage.in}" data-out="${l.usage.out}"><span><b>${l.usage.in}</b>${t('tokensIn')}</span><span><b>${l.usage.out}</b>${t('tokensOut')}</span></div>
+            <p class="hint" style="margin-top:10px">${esc(t('st_' + l.style))} · ${t('timeMs', { ms: l.ms })} · model: ${esc(l.model)}${l.cached ? ' · ' + t('cachedNote') : ''}</p>` : `<p class="callout tone-red edu-block" role="status">${esc(aiFailText(l))}</p>`) : `<p class="empty">${t('noResp')}</p>`}
+        </div></div>
       </div>
     </div></section>
     <section class="sec"><div class="wrap">
-      <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('message-square-text')}</span><h3>${t('answer')}</h3></span>${l ? statusChip(l.code) : ''}</div>
-        <div class="card-body">
-          ${left === 0 ? `<p class="callout tone-red edu-block" role="status" style="margin-bottom:12px">${t('limitHit')}</p>` : ''}
-          ${busy.ai ? `<div class="answer loading">${t('sending')}</div>` : l ? (l.code === 200 ? `<div class="answer" id="aiAnswer">${esc(l.text)}</div>
-            <div class="readout" style="margin-top:12px" id="aiUsage" data-in="${l.usage.in}" data-out="${l.usage.out}"><span><b>${l.usage.in}</b>${t('tokensIn')}</span><span><b>${l.usage.out}</b>${t('tokensOut')}</span></div>
-            <p class="hint" style="margin-top:10px">${esc(t('st_' + l.style))} · ${t('timeMs', { ms: l.ms })} · model: ${esc(l.model)}</p>` : `<p class="callout tone-red edu-block" role="status">${esc(t('aiErr', { msg: l.msg }))}</p>`) : `<p class="empty">${t('noResp')}</p>`}
-        </div></div>
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('key-round')}</span><h3>${t('a_concept')}</h3></span></div>
+          <div class="card-body"><ol class="chain chain-h c4"><li class="link">${t('a_c1')}</li><li class="link">${t('a_c2')}</li><li class="link">${t('a_c3')}</li><li class="link">${t('a_c4')}</li></ol>
+          <details class="more"><summary>${t('a_more')}</summary><p>${t('a_moreTxt')}</p></details></div></div>
     </div></section>
     ${nextBar()}
   </section>`;
@@ -1225,7 +1257,7 @@ function viewAi() {
 function combineQuestion() { const c = state.combine; return t('c_question', { loc: t('loc_' + c.city), cur: t('c_cur_' + c.currency) }); }
 function viewCombine() {
   const c = state.combine;
-  const left = Math.max(0, AI_CALL_LIMIT - aiCallsUsed());
+  const ok = codeVerified();
   const preview = combineQuestion() + ((c.useWx || c.useNbp) ? `\n\n${t('dataHdr')}\n` + [c.useWx ? '• ' + t('dataWx', { loc: t('loc_' + c.city), time: '…', temp: '…' }) : '', c.useNbp ? '• ' + t('dataNbp', { date: '…', code: c.currency, mid: '…' }) : ''].filter(Boolean).join('\n') : '');
   const col = (key, r) => `<div class="card" data-run="${key}" data-has="${!!r}"><div class="card-head"><span class="tile-h"><span class="badge ${key === 'with' ? 'tone-green' : 'tone-stone'}">${ic(key === 'with' ? 'database' : 'circle-dashed')}</span><h3>${t(key)}</h3></span></div>
     <div class="card-body">${r ? `${r.data ? `<div class="subhead">${t('dataHdr')}</div><pre class="code">${esc(r.data)}</pre><div class="subhead">${t('answer')}</div>` : ''}<div class="answer">${esc(r.text)}</div>` : `<p class="empty">${t('notYet')}</p>`}</div></div>`;
@@ -1241,6 +1273,7 @@ function viewCombine() {
           <div class="card-head"><span class="tile-h"><span class="badge tone-yellow">${ic('link')}</span><h3>${t('lab')}: ${t('nav_combine')}</h3></span></div>
           <div class="card-body">
             ${docsBlock(['weather', 'nbp', 'ai'])}
+            ${codeCard()}
             <div class="grid2">
               <div class="field"><label for="cCity">${t('city')}</label><select class="input" id="cCity">${CITIES.map(x => `<option value="${x.id}" ${x.id === c.city ? 'selected' : ''}>${t('city_' + x.id)}</option>`).join('')}</select></div>
               <div class="field"><label for="cCur">${t('currency')}</label><select class="input" id="cCur">${CURRENCIES.map(x => `<option value="${x}" ${x === c.currency ? 'selected' : ''}>${x} – ${t('cur_' + x)}</option>`).join('')}</select></div>
@@ -1249,12 +1282,11 @@ function viewCombine() {
             <div class="subhead">${t('prompt')}</div>
             <pre class="code" id="cPrompt">${esc(preview)}</pre>
           </div>
-          <div class="card-foot"><button type="button" class="${isDone('combine') ? 'btn-ghost' : 'edu-btn'}" data-act="combine-run" ${busy.combine || left === 0 ? 'disabled' : ''}>${ic('send')} ${busy.combine ? t('fetchingData') : t('run')}</button><span class="hint">${t('callsLeft', { n: left, max: AI_CALL_LIMIT })}</span></div>
+          <div class="card-foot"><button type="button" class="${isDone('combine') || !ok ? 'btn-ghost' : 'edu-btn'}" data-act="combine-run" ${busy.combine || !ok ? 'disabled' : ''}>${ic('send')} ${busy.combine ? t('fetchingData') : t('run')}</button><span class="hint">${ok ? '' : t('needCode')}</span></div>
         </div>
       </div>
     </div></section>
     <section class="sec"><div class="wrap">
-      ${left === 0 ? `<p class="callout tone-red edu-block" role="status" style="margin-bottom:14px">${t('limitHit')}</p>` : ''}
       <div class="cmp">${col('without', c.without)}${col('with', c.with)}</div>
     </div></section>
     ${nextBar()}
@@ -1360,17 +1392,31 @@ async function sendNbp() {
   announce(r.code === 200 ? t('st200') : (r.code === 404 ? t('st404') : t('stErr', { code: r.code })));
 }
 async function callAi(body) {
-  bumpAiCalls();
-  const r = await timedFetch(AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  let b = r.body; if (Array.isArray(b)) b = b[0];
+  const r = await timedFetch(AI_URL + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Class-Code': classCode }, body: JSON.stringify(body) });
+  const b = r.body && typeof r.body === 'object' ? r.body : null;
+  if (b && b.api_demo) classUsage = { calls: b.api_demo.calls, limit: b.api_demo.limit };
   const text = b && b.choices && b.choices[0] && b.choices[0].message ? (b.choices[0].message.content || '').trim() : '';
-  if (r.code === 200 && text) return { code: 200, text, ms: r.ms, model: b.model || body.model, usage: { in: b.usage ? b.usage.prompt_tokens : 0, out: b.usage ? b.usage.completion_tokens : 0 } };
-  const msg = r.code === 0 ? t('stNet') : (b && b.error ? (b.error.message || JSON.stringify(b.error)).slice(0, 140) : 'HTTP ' + r.code);
+  if (r.code === 200 && text) return { code: 200, text, ms: r.ms, model: b.model || body.model, cached: !!(b.api_demo && b.api_demo.cached), usage: { in: b.usage ? b.usage.prompt_tokens : 0, out: b.usage ? b.usage.completion_tokens : 0 } };
+  if (r.code === 401) { saveCode(classCode, false); codeMsg = t('codeBad'); return { code: 401, msg: t('codeBad') + '. ' + t('needCode'), full: true, ms: r.ms }; }
+  if (r.code === 429) { if (b) classUsage = { calls: b.calls, limit: b.limit }; return { code: 429, msg: t('limitHit', { limit: b ? b.limit : '' }), full: true, ms: r.ms }; }
+  const msg = r.code === 0 ? t('stNet') : (b && b.error ? String(b.detail || b.error).slice(0, 140) : 'HTTP ' + r.code);
   return { code: r.code || 0, msg, ms: r.ms };
+}
+async function checkCode() {
+  const inp = document.getElementById('classCode');
+  const code = (inp ? inp.value : classCode).trim();
+  if (!code) { codeMsg = t('codeEmpty'); render({ keepScroll: true }); return; }
+  busy.code = true; render({ keepScroll: true });
+  const r = await timedFetch(AI_URL + '/status', { headers: { 'X-Class-Code': code } });
+  busy.code = false;
+  if (r.code === 200 && r.body && r.body.ok) { saveCode(code, true); codeMsg = ''; classUsage = { calls: r.body.calls, limit: r.body.limit }; }
+  else { saveCode(code, false); codeMsg = r.code === 401 ? t('codeBad') : (r.code === 0 ? t('stNet') : t('stErr', { code: r.code })); }
+  render({ keepScroll: true });
+  announce(codeVerified() ? t('codeOk') : codeMsg);
 }
 async function sendAi() {
   const a = state.ai;
-  if (busy.ai || aiCallsUsed() >= AI_CALL_LIMIT) return;
+  if (busy.ai || !codeVerified()) return;
   const q = (a.question || t('a_default')).trim();
   if (!q) return;
   busy.ai = true; render({ keepScroll: true });
@@ -1380,7 +1426,7 @@ async function sendAi() {
   a.last = { ...res, style: a.style };
   if (res.code === 200 && !a.okStyles.includes(a.style)) a.okStyles.push(a.style);
   save(); render({ keepScroll: true });
-  announce(res.code === 200 ? t('answer') + ': ' + res.text.slice(0, 200) : t('aiErr', { msg: res.msg }));
+  announce(res.code === 200 ? t('answer') + ': ' + res.text.slice(0, 200) : aiFailText(res));
 }
 function animateFlow() {
   const links = [...document.querySelectorAll('#aiFlow .link')];
@@ -1389,7 +1435,7 @@ function animateFlow() {
 }
 async function runCombine() {
   const c = state.combine;
-  if (busy.combine || aiCallsUsed() >= AI_CALL_LIMIT) return;
+  if (busy.combine || !codeVerified()) return;
   busy.combine = true; render({ keepScroll: true });
   const chain = [...document.querySelectorAll('#combineChain .link')];
   const light = i => chain.forEach((el, j) => el.classList.toggle('on', j === i));
@@ -1412,7 +1458,7 @@ async function runCombine() {
   const res = await callAi({ model: AI_MODEL, max_completion_tokens: 300, messages: [{ role: 'system', content: t('c_sys') }, { role: 'user', content: question }] });
   light(4);
   busy.combine = false;
-  const entry = { text: res.code === 200 ? res.text : t('aiErr', { msg: res.msg }), data, ok: res.code === 200 };
+  const entry = { text: res.code === 200 ? res.text : aiFailText(res), data, ok: res.code === 200 };
   if (res.code === 200) { if (data && c.useWx && c.useNbp) c.with = entry; else if (!data) c.without = entry; else c.with = c.with || null; }
   if (res.code === 200 && data && !(c.useWx && c.useNbp)) c.partial = entry;
   save(); render({ keepScroll: true });
@@ -1437,6 +1483,7 @@ document.addEventListener('click', e => {
     else if (a === 'reset-no') { resetAsking = false; renderChrome(); }
     else if (a === 'reset-yes') { resetAsking = false; state = freshState(); save(); go('start'); }
     else if (a === 'play') playAnalogy();
+    else if (a === 'code-check') checkCode();
     else if (a === 'wx-send') sendWeather();
     else if (a === 'nbp-send') sendNbp();
     else if (a === 'ai-send') sendAi();
@@ -1500,6 +1547,7 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.id === 'aiQ') { e.preventDefault(); sendAi(); return; }
+  if (e.key === 'Enter' && e.target.id === 'classCode') { e.preventDefault(); checkCode(); return; }
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.altKey || e.ctrlKey || e.metaKey) return;
   const i = STEPS.indexOf(state.screen);
   if (e.key === 'ArrowRight' && i < STEPS.length - 1) { e.preventDefault(); go(STEPS[i + 1]); }

@@ -1,0 +1,25 @@
+name = "api-demo-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = true
+
+[vars]
+UPSTREAM_URL = "https://api.openai.com/v1/chat/completions"
+ALLOWED_MODELS = "gpt-6-luna"
+ALLOWED_ORIGINS = "https://api.warsztaty-ai.com,https://workszop.github.io"
+# Whole class, all codes together, per UTC day. Cached answers are free and not counted.
+DAILY_CALLS = "600"
+MAX_TOKENS = "400"
+MAX_MESSAGES = "6"
+
+[[durable_objects.bindings]]
+name = "GATE"
+class_name = "Gate"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Gate"]

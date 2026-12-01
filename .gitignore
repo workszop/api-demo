@@ -9,3 +9,6 @@ scratch/
 ux-audit/
 tests/shots/
 node_modules/
+*.secret
+.dev.vars
+.wrangler/

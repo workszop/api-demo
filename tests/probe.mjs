@@ -1,7 +1,9 @@
 // End-to-end probe for api-demo. Uses the real APIs (Open-Meteo, NBP, AI proxy: 4 AI calls).
-// Run: python3 -m http.server 8822 &  then  PLAYWRIGHT=<path to playwright/index.mjs> node tests/probe.mjs http://localhost:8822/
+// Run: python3 -m http.server 8822 &  then  CLASS_CODE=<code> PLAYWRIGHT=<path to playwright/index.mjs> node tests/probe.mjs http://localhost:8822/
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const BASE = process.argv[2] || 'http://localhost:8822/';
+const CODE = process.env.CLASS_CODE || '';
+if (!CODE) { console.error('Set CLASS_CODE (the class code for the api-demo-api Worker).'); process.exit(2); }
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 const results = [];
 const check = (name, ok, info = '') => { results.push({ name, ok: !!ok, info }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  – ' + info : ''}`); };
@@ -97,6 +99,16 @@ await shot('03-nbp');
 
 // ─── AI ───
 await page.click('[data-go="ai"]');
+check('AI send blocked without a code', await page.locator('[data-act="ai-send"]').isDisabled() && await attr('#lab-ai', 'data-code-ok') === 'false');
+await page.fill('#classCode', 'zly-kod-123');
+await page.click('[data-act="code-check"]');
+await page.waitForSelector('[data-code-state]');
+check('wrong code rejected (401)', await attr('[data-code-state]', 'data-code-state') === 'bad' && await page.locator('[data-act="ai-send"]').isDisabled());
+await page.fill('#classCode', CODE);
+await page.keyboard.press('Enter');
+await page.waitForSelector('[data-code-state="ok"]');
+check('right code accepted, send enabled', !(await page.locator('[data-act="ai-send"]').isDisabled()) && await page.locator('[data-todo="ai"] li[data-done="true"]').count() === 1);
+check('code masked in shown headers', !(await page.locator('#aiHeaders').textContent()).includes(CODE));
 const body1 = await page.locator('#aiBodyPre').textContent();
 check('request body has no key', !/sk-|Bearer/.test(body1) && body1.includes('gpt-6-luna'));
 await page.click('[data-act="ai-send"]');
@@ -108,7 +120,7 @@ const body2 = await page.locator('#aiBodyPre').textContent();
 check('style changes system prompt in body', body1 !== body2);
 await page.click('[data-act="ai-send"]');
 await waitStatus('#lab-ai');
-check('AI tasks all done', await page.locator('[data-todo="ai"] li[data-done="true"]').count() === 2);
+check('AI tasks all done', await page.locator('[data-todo="ai"] li[data-done="true"]').count() === 3);
 await shot('04-ai');
 
 // ─── Combine ───
