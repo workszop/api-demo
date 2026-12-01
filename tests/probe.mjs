@@ -184,6 +184,14 @@ await page.waitForTimeout(600);
 check('step nav is one row @390', await page.evaluate(() => document.querySelector('.stepnav').getBoundingClientRect().height < 70));
 await shot('07-weather-390');
 
+// brand bar scrolls away, step nav stays
+await page.setViewportSize({ width: 1440, height: 900 });
+await page.click('[data-go="start"]');
+await page.evaluate(() => window.scrollTo(0, 800));
+await page.waitForTimeout(100);
+const bars = await page.evaluate(() => ({ head: document.querySelector('.edu-header').getBoundingClientRect().bottom, nav: document.querySelector('.stepbar').getBoundingClientRect().top }));
+check('logo bar scrolls out, step nav sticks', bars.head <= 0 && bars.nav === 0, JSON.stringify(bars));
+
 // documentation links in every lab
 await page.setViewportSize({ width: 1440, height: 900 });
 const want = { weather: ['weather'], nbp: ['nbp'], ai: ['ai'], combine: ['weather', 'nbp', 'ai'] };

@@ -234,7 +234,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ─── Top bar ──────────────────────────────────── */
-.edu-header { position: sticky; top: 0; z-index: 50; width: 100%; background: var(--paper); border-bottom: 1px solid var(--line-2); }
+.edu-header { position: static; width: 100%; background: var(--paper); border-bottom: 1px solid var(--line-2); }
+.stepbar { position: sticky; top: 0; z-index: 50; background: var(--paper); }
 .edu-header-inner { padding: 8px var(--gutter); display: flex; align-items: center; gap: 12px; }
 .edu-logo { width: 64px; height: 64px; display: block; margin-right: -6px; }
 .edu-wordmark { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -.02em; color: var(--ink); }
@@ -249,7 +250,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .reset-q { font-size: var(--body-sm); color: var(--ink-2); }
 
 /* step nav + progress */
-.stepnav { border-top: 1px solid var(--line); background: var(--paper); }
+.stepnav { border-bottom: 1px solid var(--line); background: var(--paper); }
 .stepnav-inner { padding: 8px var(--gutter); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .stepnav button { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; color: var(--ink-2);
   padding: 8px 12px; border-radius: var(--r-pill); font-weight: 600; transition: background-color .15s; }
@@ -482,9 +483,11 @@ footer.edu-foot a { color: var(--ink); }
       <div class="reset-box" id="resetBox"></div>
     </div>
   </div>
+</header>
+<div class="stepbar">
   <nav class="stepnav" aria-label="steps"><div class="stepnav-inner" id="stepNav"></div></nav>
   <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
-</header>
+</div>
 <main id="main" data-screen="start" data-step="1" data-total="6" data-lang="pl" data-done=""></main>
 <div class="sr-only" aria-live="polite" id="live"></div>
 <footer class="edu-foot" id="foot"></footer>
@@ -1013,6 +1016,7 @@ function renderChrome() {
   $main.dataset.done = STEPS.filter(isDone).join(',');
   $foot.innerHTML = `<p style="margin:0">${esc(t('foot'))}</p>`;
   icons(document.querySelector('.edu-header'));
+  icons(document.querySelector('.stepbar'));
 }
 function nextBar() {
   const i = STEPS.indexOf(state.screen);
