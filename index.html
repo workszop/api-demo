@@ -516,7 +516,7 @@ const DOCS = {
   ai:      { pl: 'https://platform.openai.com/docs/api-reference/chat', en: 'https://platform.openai.com/docs/api-reference/chat' },
 };
 const STEPS = ['start', 'weather', 'nbp', 'ai', 'combine', 'quiz'];
-const STEP_ICONS = { start: 'book-open', weather: 'cloud-sun', nbp: 'banknote', ai: 'sparkles', combine: 'link', quiz: 'list-checks' };
+const STEP_ICONS = { start: 'book-open', weather: 'cloud-sun', nbp: 'banknote', ai: 'bot', combine: 'link', quiz: 'list-checks' };
 const CITIES = [
   { id: 'warszawa', lat: 52.23, lon: 21.01 },
   { id: 'krakow',   lat: 50.06, lon: 19.94 },
@@ -1222,7 +1222,7 @@ function viewAi() {
       <ol class="chain flow" id="aiFlow" aria-label="flow">${[1, 2, 3, 4].map(i => `<li class="link ${busy.ai ? '' : (l && l.code === 200 ? 'on' : '')}" data-flow="${i}">${t('a_f' + i)}</li>`).join('')}</ol>
       <div class="grid2 pair" id="aiPair">
         <div class="card" id="lab-ai" data-status="${busy.ai ? 'loading' : (l ? (l.code === 200 ? 'ok' : 'error') : 'idle')}" data-style="${a.style}" data-http="${l ? l.code : ''}" data-code-ok="${ok}">
-          <div class="card-head"><span class="tile-h"><span class="badge tone-grape">${ic('sparkles')}</span><h3>${t('lab')}: OpenAI</h3></span><span class="edu-chip chip-blue">POST</span></div>
+          <div class="card-head"><span class="tile-h"><span class="badge tone-grape">${ic('bot')}</span><h3>${t('lab')}: OpenAI</h3></span><span class="edu-chip chip-blue">POST</span></div>
           <div class="card-body">
             ${docsBlock(['ai'])}
             ${codeCard()}
