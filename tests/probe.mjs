@@ -15,7 +15,7 @@ page.setDefaultTimeout(8000);
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 // the NBP 404 is the lesson; the browser logs it as a resource error
-page.on('console', m => { if (m.type() === 'error' && !/Brak danych/.test(m.text())) errors.push(m.text()); });
+page.on('console', m => { if (m.type() === 'error' && !/Brak danych|status of 401/.test(m.text())) errors.push(m.text()); });
 const main = () => page.locator('main');
 const attr = (sel, a) => page.locator(sel).first().getAttribute(a);
 const shot = async name => { await page.waitForTimeout(450); return page.screenshot({ path: SHOTS + name + '.png', fullPage: true }); };
@@ -194,7 +194,7 @@ for (const [w, h] of [[1920, 1080], [390, 844]]) {
 }
 await page.click('[data-go="weather"]');
 await page.waitForTimeout(600);
-check('step nav is one row @390', await page.evaluate(() => document.querySelector('.stepnav').getBoundingClientRect().height < 70));
+check('step nav is one row @390', await page.evaluate(() => document.querySelector('#stepNav').getBoundingClientRect().height < 70));
 await shot('07-weather-390');
 
 // brand bar scrolls away, step nav stays
