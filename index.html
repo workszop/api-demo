@@ -364,6 +364,13 @@ textarea.input { resize: vertical; min-height: 84px; line-height: 1.45; }
 kbd { font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--surface); color: var(--ink); }
 .hint { font-size: var(--body-sm); color: var(--ink-2); }
 
+/* documentation links */
+.docs { padding-bottom: 16px; border-bottom: 1px dashed var(--line-2); }
+.doc-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+  color: var(--ink); text-decoration: none; font-weight: 600; font-size: var(--body-sm); background: var(--surface); transition: background-color .15s; }
+.doc-link:hover { background: var(--paper-2); }
+.doc-link .ic { width: 16px; height: 16px; }
+
 /* chips */
 .edu-chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; padding: 4px 10px; border-radius: var(--r-pill); background: var(--paper-3); color: var(--ink); }
 .chip-green { background: var(--green-soft); color: var(--green-ink); }
@@ -494,6 +501,11 @@ const AI_CALL_LIMIT = 40;
 const WEATHER_HOST = 'https://api.open-meteo.com';
 const WEATHER_PATH = '/v1/forecast';
 const NBP_HOST = 'https://api.nbp.pl';
+const DOCS = {
+  weather: { pl: 'https://open-meteo.com/en/docs', en: 'https://open-meteo.com/en/docs' },
+  nbp:     { pl: 'https://api.nbp.pl/', en: 'https://api.nbp.pl/en.html' },
+  ai:      { pl: 'https://platform.openai.com/docs/api-reference/chat', en: 'https://platform.openai.com/docs/api-reference/chat' },
+};
 const STEPS = ['start', 'weather', 'nbp', 'ai', 'combine', 'quiz'];
 const STEP_ICONS = { start: 'book-open', weather: 'cloud-sun', nbp: 'banknote', ai: 'sparkles', combine: 'link', quiz: 'list-checks' };
 const CITIES = [
@@ -581,6 +593,8 @@ const T = {
     w_c3: '<b>Parametry</b> po znaku „?”, czyli szczegóły: współrzędne miasta i lista danych.',
     w_more: 'Skąd współrzędne zamiast nazwy miasta?',
     w_moreTxt: 'Ten serwis rozpoznaje miejsce po szerokości (latitude) i długości geograficznej (longitude). Nazwy miast są w różnych językach, a współrzędne są jednoznaczne. Aplikacje pogodowe najpierw zamieniają nazwę na współrzędne (to inne API), a potem pytają o pogodę.',
+    docs: 'Dokumentacja API', docsHint: 'Tu sprawdzisz adres, parametry, odpowiedzi i to, czy potrzebny jest klucz.', newTab: '(otwiera się w nowej karcie)',
+    doc_weather: 'Open-Meteo: prognoza pogody', doc_nbp: 'NBP: kursy walut', doc_ai: 'OpenAI: Chat Completions',
     lab: 'Laboratorium', city: 'Miasto', fields: 'Jakie dane chcesz dostać',
     request: 'Twoje zapytanie', send: 'Wyślij zapytanie', sending: 'Wysyłam…',
     lg_host: 'adres serwera', lg_path: 'ścieżka', lg_param: 'parametry',
@@ -732,6 +746,8 @@ const T = {
     w_c3: '<b>Parameters</b> after the "?": the details, city coordinates and the list of data.',
     w_more: 'Why coordinates instead of a city name?',
     w_moreTxt: 'This service identifies a place by latitude and longitude. City names differ between languages; coordinates are unambiguous. Weather apps first turn the name into coordinates (another API) and then ask for the weather.',
+    docs: 'API documentation', docsHint: 'Here you check the address, parameters, responses and whether a key is needed.', newTab: '(opens in a new tab)',
+    doc_weather: 'Open-Meteo: weather forecast', doc_nbp: 'NBP: exchange rates', doc_ai: 'OpenAI: Chat Completions',
     lab: 'Lab', city: 'City', fields: 'Which data do you want',
     request: 'Your request', send: 'Send request', sending: 'Sending…',
     lg_host: 'server address', lg_path: 'path', lg_param: 'parameters',
@@ -928,6 +944,11 @@ function todoBox(step, keys) {
     <ol>${keys.map((k, i) => `<li data-done="${!!done[i]}">${ic(done[i] ? 'square-check' : 'square')}<span>${t(k)}</span></li>`).join('')}</ol>
   </div>`;
 }
+function docsBlock(keys) {
+  return `<div class="field docs" data-docs="${keys.join(',')}"><span class="label">${t('docs')}</span>
+    <div class="row">${keys.map(k => `<a class="doc-link" data-doc="${k}" href="${DOCS[k][lang]}" target="_blank" rel="noopener">${ic('book-open')}<span>${t('doc_' + k)}</span>${ic('external-link')}<span class="sr-only"> ${t('newTab')}</span></a>`).join('')}</div>
+    <p class="hint" style="margin:6px 0 0">${t('docsHint')}</p></div>`;
+}
 function wxUrl(city, fields) {
   const c = CITIES.find(x => x.id === city);
   return { host: WEATHER_HOST, path: WEATHER_PATH, params: [['latitude', c.lat], ['longitude', c.lon], ['current', fields.join(',')], ['timezone', 'Europe/Warsaw']] };
@@ -1059,6 +1080,7 @@ function viewWeather() {
         <div class="card" id="lab-weather" data-status="${busy.weather ? 'loading' : (w.last ? (w.last.code === 200 ? 'ok' : 'error') : 'idle')}" data-city="${w.city}" data-fields="${w.fields.join(',')}" data-url="${esc(urlString(u))}" data-http="${w.last ? w.last.code : ''}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-blue">${ic('cloud-sun')}</span><h3>${t('lab')}: Open-Meteo</h3></span><span class="edu-chip chip-blue">GET</span></div>
           <div class="card-body">
+            ${docsBlock(['weather'])}
             <div class="field"><span class="label">${t('city')}</span><div class="pills" role="group">${CITIES.map(c => `<button type="button" class="pill" data-city="${c.id}" aria-pressed="${c.id === w.city}">${t('city_' + c.id)}</button>`).join('')}</div></div>
             <div class="field"><span class="label">${t('fields')}</span><div class="pills">${WX_FIELDS.map(f => `<label class="check"><input type="checkbox" data-field="${f.id}" ${w.fields.includes(f.id) ? 'checked' : ''}>${t('f_' + f.id)}</label>`).join('')}</div></div>
             <div class="subhead">${t('request')}</div>
@@ -1120,6 +1142,7 @@ function viewNbp() {
         <div class="card" id="lab-nbp" data-status="${busy.nbp ? 'loading' : (l ? (l.code === 200 ? 'ok' : 'error') : 'idle')}" data-currency="${n.currency}" data-mode="${n.mode}" data-date="${n.date}" data-url="${esc(urlString(u))}" data-http="${l ? l.code : ''}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-green">${ic('banknote')}</span><h3>${t('lab')}: API NBP</h3></span><span class="edu-chip chip-blue">GET</span></div>
           <div class="card-body">
+            ${docsBlock(['nbp'])}
             <div class="grid2">
               <div class="field"><label for="nbpCur">${t('currency')}</label><select class="input" id="nbpCur">${CURRENCIES.map(c => `<option value="${c}" ${c === n.currency ? 'selected' : ''}>${c} – ${t('cur_' + c)}</option>`).join('')}</select></div>
               <div class="field"><span class="label">${t('mode')}</span><div class="edu-seg" role="group"><button type="button" data-mode="latest" class="${n.mode === 'latest' ? 'active' : ''}" aria-pressed="${n.mode === 'latest'}">${t('m_latest')}</button><button type="button" data-mode="date" class="${n.mode === 'date' ? 'active' : ''}" aria-pressed="${n.mode === 'date'}">${t('m_date')}</button></div></div>
@@ -1168,6 +1191,7 @@ function viewAi() {
         <div class="card" id="lab-ai" data-status="${busy.ai ? 'loading' : (l ? (l.code === 200 ? 'ok' : 'error') : 'idle')}" data-style="${a.style}" data-http="${l ? l.code : ''}" data-calls-left="${left}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-grape">${ic('sparkles')}</span><h3>${t('lab')}: OpenAI</h3></span><span class="edu-chip chip-blue">POST</span></div>
           <div class="card-body">
+            ${docsBlock(['ai'])}
             <div class="field"><label for="aiQ">${t('question')}</label><textarea class="input" id="aiQ" rows="2">${esc(q)}</textarea>
               <div class="row" style="margin-top:8px"><span class="hint">${t('a_sugg')}</span>${[1, 2, 3].map(i => `<button type="button" class="btn-ghost btn-sm" data-sugg="${i}">${t('a_s' + i)}</button>`).join('')}</div></div>
             <div class="field"><span class="label">${t('style')}</span><div class="pills" role="group">${STYLES.map(s => `<button type="button" class="pill" data-style="${s}" aria-pressed="${s === a.style}">${t('st_' + s)}</button>`).join('')}</div></div>
@@ -1212,6 +1236,7 @@ function viewCombine() {
         <div class="card" id="lab-combine" data-status="${busy.combine ? 'loading' : 'idle'}" data-use-wx="${c.useWx}" data-use-nbp="${c.useNbp}" data-city="${c.city}" data-currency="${c.currency}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-yellow">${ic('link')}</span><h3>${t('lab')}: ${t('nav_combine')}</h3></span></div>
           <div class="card-body">
+            ${docsBlock(['weather', 'nbp', 'ai'])}
             <div class="grid2">
               <div class="field"><label for="cCity">${t('city')}</label><select class="input" id="cCity">${CITIES.map(x => `<option value="${x.id}" ${x.id === c.city ? 'selected' : ''}>${t('city_' + x.id)}</option>`).join('')}</select></div>
               <div class="field"><label for="cCur">${t('currency')}</label><select class="input" id="cCur">${CURRENCIES.map(x => `<option value="${x}" ${x === c.currency ? 'selected' : ''}>${x} – ${t('cur_' + x)}</option>`).join('')}</select></div>

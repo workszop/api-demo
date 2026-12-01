@@ -184,6 +184,19 @@ await page.waitForTimeout(600);
 check('step nav is one row @390', await page.evaluate(() => document.querySelector('.stepnav').getBoundingClientRect().height < 70));
 await shot('07-weather-390');
 
+// documentation links in every lab
+await page.setViewportSize({ width: 1440, height: 900 });
+const want = { weather: ['weather'], nbp: ['nbp'], ai: ['ai'], combine: ['weather', 'nbp', 'ai'] };
+for (const [view, keys] of Object.entries(want)) {
+  await page.click(`[data-go="${view}"]`);
+  const got = await page.$$eval('.doc-link', els => els.map(e => ({ k: e.dataset.doc, href: e.href, target: e.target, rel: e.rel })));
+  check(`docs links in ${view}`, JSON.stringify(got.map(g => g.k)) === JSON.stringify(keys) && got.every(g => g.href.startsWith('https://') && g.target === '_blank' && g.rel.includes('noopener')), got.map(g => g.href).join(' '));
+}
+await page.click('[data-go="nbp"]');
+await page.click('#langSeg [data-lang="en"]');
+check('NBP docs switch to English page', (await attr('.doc-link[data-doc="nbp"]', 'href')).endsWith('/en.html'));
+await page.click('#langSeg [data-lang="pl"]');
+
 check('no console/page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();
 const failed = results.filter(r => !r.ok).length;
