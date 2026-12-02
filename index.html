@@ -1070,6 +1070,13 @@ function loadState() {
     if (!Array.isArray(base.weather.citiesOk)) base.weather.citiesOk = [];
     if (!Array.isArray(base.ai.okStyles)) base.ai.okStyles = [];
     if (!Array.isArray(base.quiz.answers)) base.quiz.answers = [];
+    // answers saved before `ok` existed: derive it, and never leave fields the view prints undefined
+    const L = base.ai.last;
+    if (L && typeof L === 'object') {
+      if (typeof L.ok !== 'boolean') L.ok = L.code === 200 && !!L.text;
+      if (L.ok) { L.usage = { in: 0, out: 0, ...(L.usage || {}) }; L.model = L.model || AI_MODEL; L.style = STYLES.includes(L.style) ? L.style : base.ai.style; }
+      else if (!L.msg) L.msg = 'HTTP ' + (L.code || 0);
+    } else base.ai.last = null;
     return base;
   } catch { return freshState(); }
 }

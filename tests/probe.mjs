@@ -266,6 +266,14 @@ await page.click('#langSeg [data-lang="pl"]');
   const sent = await p3.evaluate(() => document.getElementById('aiBodyPre').textContent);
   check('shown request body includes stream:false (what is really sent)', /"stream":\s*false/.test(sent));
   await p3.close(); }
+// ─── answer saved by the older version (no `ok` field) still renders as an answer ───
+{ const p4 = await ctx.newPage(); p4.setDefaultTimeout(8000);
+  await p4.goto(BASE + '?lang=pl&old=1');
+  await p4.evaluate(() => { localStorage.clear(); localStorage.setItem('apiDemo.v1', JSON.stringify({ screen: 'ai', ai: { style: 'kid', last: { code: 200, text: 'Stara odpowiedz', body: { model: 'gpt-6-luna' }, ms: 400, model: 'gpt-6-luna', cached: false, usage: { in: 12, out: 7 }, style: 'kid' } } })); });
+  await p4.goto(BASE + '?lang=pl&old=2#ai'); await p4.waitForFunction(() => document.documentElement.classList.contains('app-ready'));
+  await p4.waitForSelector('#lab-ai');
+  check('old-shape saved answer renders as OK, not as an error', await attrOn(p4, '#lab-ai', 'data-status') === 'ok' && await p4.locator('#aiAnswer').count() === 1 && await p4.locator('#ai-answer .callout').count() === 0 && !(await p4.locator('#ai-answer').textContent()).includes('undefined'));
+  await p4.close(); }
 check('no console/page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();
 const failed = results.filter(r => !r.ok).length;
