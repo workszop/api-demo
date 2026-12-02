@@ -1,4 +1,4 @@
-// End-to-end probe for api-demo. Uses the real APIs (Open-Meteo, NBP, AI proxy: 4 AI calls).
+// End-to-end probe for api-demo. Uses the real APIs (Open-Meteo, NBP, AI proxy: about 10 AI calls).
 // Run: python3 -m http.server 8822 &  then  CLASS_CODE=<code> PLAYWRIGHT=<path to playwright/index.mjs> node tests/probe.mjs http://localhost:8822/
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const BASE = process.argv[2] || 'http://localhost:8822/';
@@ -128,19 +128,35 @@ await shot('04-ai');
 
 // ─── Combine ───
 await page.click('[data-go="combine"]');
+check('combine: idle before the first run', await attr('#lab-combine', 'data-status') === 'idle' && await attr('[data-trace="pick"]', 'data-has') === 'false');
+const combineRun = async n => {
+  await page.click(`[data-csugg="${n}"]`);
+  const q = await page.locator('#cQ').inputValue();
+  await page.click('[data-act="combine-run"]');
+  await waitStatus('#lab-combine');
+  return q;
+};
+// weather question: the model must pick the weather API, the app must call Open-Meteo
+const cq1 = await combineRun(1);
+check('combine weather: run ok', await attr('#lab-combine', 'data-status') === 'ok');
+check('combine weather: model picked the weather API', await attr('#lab-combine', 'data-apis') === 'weather', await page.locator('#cPick').textContent());
+check('combine weather: app called Open-Meteo', (await page.locator('[data-trace="calls"] .url').first().textContent()).includes('api.open-meteo.com') && await attr('[data-trace="calls"] .trace-call', 'data-http') === '200');
+const ans1 = await page.locator('[data-trace="answer"] .answer').textContent();
+check('combine weather: answer mentions a number', /\d/.test(ans1), ans1.slice(0, 200));
+check('combine: first task ticked only', await page.locator('[data-todo="combine"] li[data-done="true"]').count() === 1);
+// exchange-rate question: a different API
+const cq2 = await combineRun(2);
+check('combine: suggestions change the question', cq1 !== cq2);
+check('combine rate: model picked the NBP API', await attr('#lab-combine', 'data-apis') === 'nbp', await page.locator('#cPick').textContent());
+check('combine rate: app called NBP', (await page.locator('[data-trace="calls"] .url').first().textContent()).includes('api.nbp.pl'));
+const ans2 = await page.locator('[data-trace="answer"] .answer').textContent();
+check('combine rate: answer mentions a number', /\d/.test(ans2), ans2.slice(0, 200));
+check('combine tasks all done', await page.locator('[data-todo="combine"] li[data-done="true"]').count() === 2);
+// a question no API covers: the model orders nothing and the app calls nothing
+await page.fill('#cQ', 'Kto napisał "Pana Tadeusza"?');
 await page.click('[data-act="combine-run"]');
-await page.waitForFunction(() => document.querySelector('[data-run="without"]')?.dataset.has === 'true', null, { timeout: 40000 });
-const without = await page.locator('[data-run="without"] .answer').textContent();
-check('without data: answer exists', without.length > 10, without.slice(0, 160));
-const p1 = await page.locator('#cPrompt').textContent();
-await page.check('#cWx'); await page.check('#cNbp');
-const p2 = await page.locator('#cPrompt').textContent();
-check('toggles change the prompt', p1 !== p2);
-await page.click('[data-act="combine-run"]');
-await page.waitForFunction(() => document.querySelector('[data-run="with"]')?.dataset.has === 'true', null, { timeout: 40000 });
-const withTxt = await page.locator('[data-run="with"]').textContent();
-check('with data: data block has both sources', /Open-Meteo/.test(withTxt) && /NBP/.test(withTxt));
-check('with data: answer mentions a number', /\d/.test(await page.locator('[data-run="with"] .answer').textContent()), (await page.locator('[data-run="with"] .answer').textContent()).slice(0, 200));
+await waitStatus('#lab-combine');
+check('combine off-topic: no API call made', await attr('#lab-combine', 'data-apis') === '' && await page.locator('[data-trace="calls"] .trace-call').count() === 0, await page.locator('#cPick').textContent());
 await shot('05-combine');
 
 // ─── Quiz ───
