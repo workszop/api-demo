@@ -517,13 +517,164 @@ footer.edu-foot a { color: var(--ink); }
   integrity="sha384-Qp5jsYqEgOGiWD8YMQ6yXIycASOePxr9mmbt+Ua0Wu1IScYxo0Pxf7o3Kx6NWJID"
   crossorigin="anonymous" async></script>
 <script>
+/* edu-gateway browser client. Dependency-free, classic script (no export): inline it in a <script>.
+   Sets globalThis.EduGateway and globalThis.GatewayError. No UI strings: map `kind` to your own text.
+   chat()/embeddings() are non-streaming (stream:false is forced): the server reports stream failures
+   as HTTP 200 + SSE `event: error`, which this client deliberately does not handle.
+   Errors: every failure is a GatewayError with `kind`, except an aborted call (opts.signal), whose
+   AbortError is rethrown raw (not a GatewayError). Server code `too_many_sessions` maps to kind 'bad_code'.
+   A 2xx answer that is not JSON throws kind 'upstream'. Token storage: opts.storage, else localStorage,
+   else memory for this page only (storage blocked: sandboxed iframe, some file:// setups). */
+(function (g) {
+  'use strict'
+  // Server ApiErrorCode -> GatewayError kind. Unlisted: 'bad_request' (4xx) or 'upstream' (5xx).
+  var KINDS = {
+    unauthorized: 'nocode', session_expired: 'nocode',
+    invalid_code: 'bad_code', too_many_sessions: 'bad_code',
+    expired_code: 'expired', revoked_code: 'expired', rate_limited: 'rate_limited',
+    app_not_allowed: 'app_not_allowed', app_mismatch: 'app_not_allowed', origin_not_allowed: 'app_not_allowed',
+    quota_code: 'quota_code', quota_team: 'quota_team', quota_app: 'quota_app', quota_global: 'quota_global',
+    provider_not_configured: 'upstream', upstream_unavailable: 'upstream', upstream_timeout: 'upstream',
+    upstream_bad_response: 'upstream', internal: 'upstream',
+  }
+
+  class GatewayError extends Error {
+    constructor(kind, message, retryAfter) {
+      super(message || kind)
+      this.name = 'GatewayError'
+      this.kind = kind
+      if (retryAfter !== undefined) this.retryAfter = retryAfter
+    }
+  }
+
+  function kindOf(status, code) {
+    return (Object.prototype.hasOwnProperty.call(KINDS, code) && KINDS[code]) || (status >= 500 ? 'upstream' : 'bad_request')
+  }
+
+  function memStorage() {
+    var m = Object.create(null)
+    return {
+      getItem: function (k) { return k in m ? m[k] : null }, setItem: function (k, v) { m[k] = String(v) },
+      removeItem: function (k) { delete m[k] } }
+  }
+
+  function create(opts) {
+    var base = String(opts.base).replace(/\/+$/, '')
+    var app = opts.app
+    var key = 'eduGateway.' + app + '.token'
+    var storage = opts.storage
+    // Reading localStorage itself throws where storage is blocked; fall back to memory.
+    if (!storage) { try { storage = g.localStorage; storage.getItem(key) } catch (e) { storage = null } }
+    storage = storage || memStorage()
+    var store = {
+      get: function () { try { return storage.getItem(key) } catch (e) { return null } },
+      set: function (v) { try { storage.setItem(key, v) } catch (e) {} },
+      clear: function () { try { storage.removeItem(key) } catch (e) {} },
+    }
+
+    // Returns { res, data }; throws GatewayError 'network' (fetch failed) or 'upstream' (2xx, not 204, not JSON).
+    async function call(path, init) {
+      var res
+      try { res = await g.fetch(base + path, init) } catch (e) {
+        if (e && e.name === 'AbortError') throw e
+        throw new GatewayError('network', 'Network error')
+      }
+      var data = null
+      try { data = await res.json() } catch (e) {
+        if (res.ok && res.status !== 204) throw new GatewayError('upstream', 'Invalid response from the gateway')
+      }
+      return { res: res, data: data }
+    }
+
+    function errorFrom(r) {
+      var e = (r.data && r.data.error) || {}
+      return new GatewayError(kindOf(r.res.status, e.code), e.message, e.retryAfterSeconds)
+    }
+
+    function headers(extra) {
+      var h = { 'Content-Type': 'application/json', 'X-App': app }
+      var t = store.get()
+      if (t) h.Authorization = 'Bearer ' + t
+      for (var k in extra) h[k] = extra[k]
+      return h
+    }
+
+    // Authenticated call: 401 clears the token and becomes kind 'nocode'.
+    async function authed(path, init, o) {
+      o = o || {}
+      var extra = o.team != null ? { 'X-Team': String(o.team) } : {}
+      init.headers = headers(extra)
+      if (o.signal) init.signal = o.signal
+      if (!store.get()) throw new GatewayError('nocode', 'No session')
+      var r = await call(path, init)
+      if (r.res.status === 401) {
+        store.clear()
+        throw new GatewayError('nocode', (r.data && r.data.error && r.data.error.message) || 'Session ended')
+      }
+      if (!r.res.ok) throw errorFrom(r)
+      return r.data
+    }
+
+    function post(path, body, o) {
+      return authed(path, { method: 'POST', body: JSON.stringify(Object.assign({}, body, { stream: false })) }, o)
+    }
+
+    return {
+      activate: async function (code) {
+        try {
+          var r = await call('/v1/activate', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App': app },
+            body: JSON.stringify({ code: code, app: app }),
+          })
+          if (!r.res.ok) return { ok: false, kind: errorFrom(r).kind }
+          store.set(r.data.token)
+          return { ok: true }
+        } catch (e) {
+          return { ok: false, kind: e && e.kind ? e.kind : 'network' }
+        }
+      },
+      restore: async function () {
+        if (!store.get()) return false
+        try { await authed('/v1/session', { method: 'GET' }); return true } catch (e) { return false }
+      },
+      chat: function (body, o) { return post('/v1/chat', body, o) },
+      embeddings: function (body, o) {
+        var b = Object.assign({}, body); delete b.stream
+        return authed('/v1/embeddings', { method: 'POST', body: JSON.stringify(b) }, o)
+      },
+      logout: async function () {
+        if (store.get()) { try { await call('/v1/logout', { method: 'POST', headers: headers({}) }) } catch (e) {} }
+        store.clear()
+      },
+      codeFromUrl: function () {
+        try {
+          var loc = g.location, p = new URLSearchParams(loc.search)
+          var code = p.get('code')
+          if (code === null) return null
+          p.delete('code')
+          var qs = p.toString()
+          if (g.history && g.history.replaceState) {
+            g.history.replaceState(g.history.state, '', loc.pathname + (qs ? '?' + qs : '') + (loc.hash || ''))
+          }
+          return code
+        } catch (e) { return null }
+      },
+    }
+  }
+
+  g.GatewayError = GatewayError
+  g.EduGateway = { create: create }
+})(globalThis)
+</script>
+<script>
 // ─── Constants ──────────────────────────────────
 const STORE_KEY = 'apiDemo.v1';
-// Class proxy (worker/): checks the class code, adds the OpenAI key, counts the class's daily calls. ?ai=<url> overrides.
-const AI_URL = (() => { const q = new URLSearchParams(location.search).get('ai'); return (q && /^https?:\/\//.test(q) ? q : 'https://api-demo-api.andrzey-jankowski.workers.dev').replace(/\/$/, ''); })();
+// Shared edu-gateway Worker: the class code is exchanged once for a session token; the OpenAI key stays on the server. ?ai=<url> overrides.
+const AI_URL = (() => { const q = new URLSearchParams(location.search).get('ai'); return (q && /^https?:\/\//.test(q) ? q : 'https://edu-gateway.andrzey-jankowski.workers.dev').replace(/\/$/, ''); })();
 const CODE_KEY = 'apiDemo.code';
 const CODE_OK_KEY = 'apiDemo.codeOk';
 const AI_MODEL = 'gpt-6-luna';
+const gw = EduGateway.create({ base: AI_URL, app: 'api-demo' });
 const WEATHER_HOST = 'https://api.open-meteo.com';
 const WEATHER_PATH = '/v1/forecast';
 const NBP_HOST = 'https://api.nbp.pl';
@@ -657,7 +808,7 @@ const T = {
     weekend: 'weekend', weekday: 'dzień roboczy',
     // ai
     a_h: 'AI też jest usługą za API',
-    a_lead: 'Model AI działa na serwerach OpenAI. Wysyłasz mu tekst, on odsyła tekst i rachunek w tokenach. Takie API jest płatne, więc wymaga tajnego klucza. Klucz nie może być w kodzie strony, bo każdy mógłby go skopiować. Dlatego zapytanie idzie przez pośrednika. Pośrednik sprawdza kod zajęć, który dostajesz od prowadzącego, i dopiero wtedy dokłada klucz po swojej stronie.',
+    a_lead: 'Model AI działa na serwerach OpenAI. Wysyłasz mu tekst, on odsyła tekst i rachunek w tokenach. Takie API jest płatne, więc wymaga tajnego klucza. Klucz nie może być w kodzie strony, bo każdy mógłby go skopiować. Dlatego zapytanie idzie przez pośrednika. Kod zajęć od prowadzącego wymieniasz u niego raz na tymczasowy token, a klucz OpenAI dokłada dopiero po swojej stronie.',
     a_todo0: 'Wpisz kod zajęć od prowadzącego w menu na górze i kliknij „Sprawdź”.',
     a_todo1: 'Zadaj pytanie i wyślij. Sprawdź, ile tokenów kosztowało zapytanie i odpowiedź.',
     a_todo2: 'Zmień styl odpowiedzi i wyślij to samo pytanie. Zobacz, jak zmieniła się instrukcja w zapytaniu i sama odpowiedź.',
@@ -666,7 +817,7 @@ const T = {
     a_c1: 'Pogoda to <b>GET</b>: wszystko jest w adresie. Tu jest <b>POST</b>: pytanie jedzie w treści zapytania, bo bywa długie.',
     a_c2: 'Treść to JSON z nazwą modelu i listą wiadomości: instrukcja (system) i pytanie (user).',
     a_c3: 'Każde zapytanie kosztuje. Płaci się za tokeny wejścia (pytanie) i wyjścia (odpowiedź).',
-    a_c4: 'Kod zajęć to przepustka do pośrednika, a nie klucz OpenAI. Prowadzący może go zmienić po zajęciach, a pośrednik pilnuje dziennego limitu zapytań całej klasy.',
+    a_c4: 'Kod zajęć to przepustka do pośrednika, a nie klucz OpenAI. Prowadzący może go zmienić po zajęciach, a pośrednik pilnuje limitu zapytań na tym kodzie.',
     a_more: 'Co by się stało, gdyby klucz był w stronie?',
     a_moreTxt: 'Każdy może podejrzeć kod strony w przeglądarce. Kto skopiuje klucz, może wysyłać zapytania na Twój rachunek. Takie wycieki zdarzają się naprawdę: boty przeszukują internet w poszukiwaniu kluczy w kodzie stron.',
     question: 'Twoje pytanie', style: 'Styl odpowiedzi',
@@ -677,12 +828,13 @@ const T = {
     a_default: 'Do czego firmy używają API?',
     a_sugg: 'Podpowiedzi:', a_s1: 'Do czego firmy używają API?', a_s2: 'Czym jest kurs średni NBP?', a_s3: 'Jak powstaje prognoza pogody?',
     reqBody: 'Treść zapytania (to wysyła przeglądarka)', reqHeaders: 'Nagłówki',
-    noAuth: 'Authorization: brak – klucz OpenAI dokłada pośrednik',
+    authHdr: 'token sesji, kod wymieniony jednorazowo; klucz OpenAI dokłada pośrednik',
     code: 'Kod zajęć', codePh: 'kod od prowadzącego', codeCheck: 'Sprawdź kod', codeCheckShort: 'Sprawdź', codeChecking: 'Sprawdzam…', codeOk: 'kod przyjęty', codeBad: 'nieprawidłowy kod zajęć', codeEmpty: 'wpisz kod', resJson: 'Cała odpowiedź w JSON (to przysłał serwer)', codeGoTop: 'Wpisz kod w menu na górze', codeHintTop: 'Pole „Kod zajęć” jest w menu na samej górze strony. Kod dostajesz od prowadzącego. Bez niego pośrednik odrzuci zapytanie do AI (błąd 401).',
-    codeHint: 'Kod dostajesz od prowadzącego. Bez niego pośrednik odrzuci zapytanie do AI (błąd 401).', classUsage: 'Zapytania całej klasy dziś: {calls} z {limit}.', needCode: 'Najpierw wpisz i sprawdź kod zajęć.', noCodeYet: '(jeszcze brak)',
+    codeHint: 'Kod dostajesz od prowadzącego. Bez niego pośrednik odrzuci zapytanie do AI (błąd 401).', classUsage: 'Zapytania klasy na tym kodzie: {calls} z {limit}.', needCode: 'Najpierw wpisz i sprawdź kod zajęć.', noCodeYet: '(jeszcze brak)',
+    sessionEnded: 'Sesja wygasła.', tooFast: 'Za dużo zapytań naraz, odczekaj chwilę.',
     cachedNote: 'odpowiedź z pamięci pośrednika: to samo pytanie już padło, więc nic nie kosztowała',
     answer: 'Odpowiedź modelu', tokensIn: 'tokeny pytania', tokensOut: 'tokeny odpowiedzi',
-    limitHit: 'Dzienny limit zapytań klasy ({limit}) jest wyczerpany. Spróbuj jutro albo daj znać prowadzącemu.',
+    limitHit: 'Limit zapytań jest wyczerpany (na tym kodzie albo dzienny). Daj znać prowadzącemu.',
     aiErr: 'Model nie odpowiedział ({msg}). Spróbuj ponownie za chwilę.', aiNoKey: 'Pośrednik nie ma jeszcze klucza OpenAI, więc nie może zapytać modelu (błąd {code}). To nie twój błąd: powiedz prowadzącemu.',
     ctrlEnter: 'Ctrl+Enter wysyła',
     // combine
@@ -812,7 +964,7 @@ const T = {
     n_404: 'The server answered "{body}". NBP published no rate table on that day.',
     weekend: 'weekend', weekday: 'working day',
     a_h: 'AI is a service behind an API too',
-    a_lead: 'An AI model runs on OpenAI\'s servers. You send it text; it sends back text and a bill in tokens. Such an API is paid, so it needs a secret key. The key can\'t sit in the page\'s code, because anyone could copy it. That is why the request goes through a proxy. The proxy checks the class code you get from your trainer and only then adds the key on its side.',
+    a_lead: 'An AI model runs on OpenAI\'s servers. You send it text; it sends back text and a bill in tokens. Such an API is paid, so it needs a secret key. The key can\'t sit in the page\'s code, because anyone could copy it. That is why the request goes through a proxy. You exchange the class code from your trainer once for a temporary token, and the proxy adds the OpenAI key on its side.',
     a_todo0: 'Type the class code from your trainer in the top menu and click "Check".',
     a_todo1: 'Ask a question and send it. Check how many tokens the question and the answer cost.',
     a_todo2: 'Change the answer style and send the same question. See how the instruction in the request and the answer changed.',
@@ -821,7 +973,7 @@ const T = {
     a_c1: 'Weather is <b>GET</b>: everything is in the address. This is <b>POST</b>: the question travels in the request body, because it can be long.',
     a_c2: 'The body is JSON with the model name and a list of messages: the instruction (system) and the question (user).',
     a_c3: 'Every request costs money. You pay for input tokens (question) and output tokens (answer).',
-    a_c4: 'The class code is a pass to the proxy, not the OpenAI key. The trainer can change it after class, and the proxy enforces a daily limit for the whole class.',
+    a_c4: 'The class code is a pass to the proxy, not the OpenAI key. The trainer can change it after class, and the proxy enforces a request limit on that code.',
     a_more: 'What if the key were in the page?',
     a_moreTxt: 'Anyone can view a page\'s code in the browser. Whoever copies the key can send requests on your bill. Such leaks really happen: bots scan the web for keys left in page code.',
     question: 'Your question', style: 'Answer style',
@@ -832,12 +984,13 @@ const T = {
     a_default: 'What do companies use APIs for?',
     a_sugg: 'Suggestions:', a_s1: 'What do companies use APIs for?', a_s2: 'What is the NBP mid exchange rate?', a_s3: 'How is a weather forecast made?',
     reqBody: 'Request body (this is what the browser sends)', reqHeaders: 'Headers',
-    noAuth: 'Authorization: none – the proxy adds the OpenAI key',
+    authHdr: 'session token, the code is exchanged once; the proxy adds the OpenAI key',
     code: 'Class code', codePh: 'code from your trainer', codeCheck: 'Check code', codeCheckShort: 'Check', codeChecking: 'Checking…', codeOk: 'code accepted', codeBad: 'wrong class code', codeEmpty: 'type the code', resJson: 'Full response as JSON (what the server sent)', codeGoTop: 'Enter the code in the top menu', codeHintTop: 'The “Class code” field is in the menu at the very top of the page. You get the code from your trainer. Without it the proxy rejects the AI request (error 401).',
-    codeHint: 'You get the code from your trainer. Without it the proxy rejects the AI request (error 401).', classUsage: 'Requests by the whole class today: {calls} of {limit}.', needCode: 'First type and check the class code.', noCodeYet: '(not yet)',
+    codeHint: 'You get the code from your trainer. Without it the proxy rejects the AI request (error 401).', classUsage: 'Class requests on this code: {calls} of {limit}.', needCode: 'First type and check the class code.', noCodeYet: '(not yet)',
+    sessionEnded: 'Session ended.', tooFast: 'Too many requests at once, wait a moment.',
     cachedNote: 'answer from the proxy\'s memory: this exact question was asked before, so it cost nothing',
     answer: 'Model answer', tokensIn: 'question tokens', tokensOut: 'answer tokens',
-    limitHit: 'The class\'s daily request limit ({limit}) is used up. Try tomorrow or tell your trainer.',
+    limitHit: 'The request limit is used up (on this code or the daily one). Tell your trainer.',
     aiErr: 'The model did not answer ({msg}). Try again in a moment.', aiNoKey: 'The proxy does not have an OpenAI key yet, so it cannot ask the model (error {code}). Not your fault: tell your trainer.',
     ctrlEnter: 'Ctrl+Enter sends',
     c_h: 'Combine APIs: AI with current data',
@@ -1008,7 +1161,7 @@ function codeCard() {
     <div class="code-note">${ok ? `<span class="edu-chip chip-green">${ic('circle-check')} ${t('codeOk')}</span>` : `${codeMsg ? `<span class="edu-chip chip-red">${ic('circle-x')} ${esc(codeMsg)}</span>` : ''}<button type="button" class="btn-ghost btn-sm" data-act="code-focus">${ic('arrow-up')} ${t('codeGoTop')}</button>`}</div>
     <p class="hint" style="margin:6px 0 0">${ok && classUsage ? t('classUsage', classUsage) : t('codeHintTop')}</p></div>`;
 }
-const maskCode = () => classCode ? '•'.repeat(Math.min(classCode.length, 10)) : t('noCodeYet');
+const maskCode = () => codeVerified() ? '•'.repeat(10) : t('noCodeYet');
 const aiFailText = l => l.full ? l.msg : t('aiErr', { msg: l.msg });
 function wxUrl(city, fields) {
   const c = CITIES.find(x => x.id === city);
@@ -1260,7 +1413,7 @@ function viewAi() {
               <textarea class="input" id="aiQ" rows="2">${esc(q)}</textarea>
               <div class="send-row"><button type="button" class="${isDone('ai') || !ok ? 'btn-ghost' : 'edu-btn'}" data-act="ai-send" ${busy.ai || !ok ? 'disabled' : ''}>${ic('send')} ${busy.ai ? t('sending') : t('send')}</button><span class="hint">${ok ? `<span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>` : t('needCode')}</span></div></div>
             <div class="subhead">${t('reqHeaders')}</div>
-            <pre class="code" id="aiHeaders">Content-Type: application/json\nX-Class-Code: ${esc(maskCode())}\n${esc(t('noAuth'))}</pre>
+            <pre class="code" id="aiHeaders">POST /v1/chat\nContent-Type: application/json\nX-App: api-demo\nAuthorization: Bearer ${esc(maskCode())}\n# ${esc(t('authHdr'))}</pre>
             <div class="subhead">${t('reqBody')}</div>
             <pre class="code" id="aiBodyPre">${jsonHtml(body, ['content'])}</pre>
             ${docsBlock(['ai'])}
@@ -1422,28 +1575,41 @@ async function sendNbp() {
   save(); render({ keepScroll: true });
   announce(r.code === 200 ? t('st200') : (r.code === 404 ? t('st404') : t('stErr', { code: r.code })));
 }
+const HTTP_OF = { nocode: 401, bad_code: 401, expired: 401, quota_code: 429, quota_team: 429, quota_app: 429, quota_global: 429, rate_limited: 429, network: 0, upstream: 502 };
 async function callAi(body) {
-  const r = await timedFetch(AI_URL + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Class-Code': classCode }, body: JSON.stringify(body) });
-  const b = r.body && typeof r.body === 'object' ? r.body : null;
-  if (b && b.api_demo) classUsage = { calls: b.api_demo.calls, limit: b.api_demo.limit };
+  const t0 = performance.now();
+  const ms = () => Math.round(performance.now() - t0);
+  let b;
+  try { b = await gw.chat(body); } catch (e) {
+    const kind = e && e.kind ? e.kind : 'upstream';
+    const code = HTTP_OF[kind] ?? 400;
+    if (kind === 'nocode') { saveCode(classCode, false); codeMsg = t('codeBad'); return { code, msg: t('sessionEnded') + ' ' + t('needCode'), full: true, ms: ms() }; }
+    if (kind === 'bad_code' || kind === 'expired') { saveCode(classCode, false); codeMsg = t('codeBad'); return { code, msg: t('codeBad') + '. ' + t('needCode'), full: true, ms: ms() }; }
+    if (kind.startsWith('quota_')) return { code, msg: t('limitHit'), full: true, ms: ms() };
+    if (kind === 'network') return { code, msg: t('stNet'), ms: ms() };
+    if (kind === 'upstream' && /provider_not_configured|not configured/i.test(e.message || '')) return { code: 502, msg: t('aiNoKey', { code: 502 }), full: true, ms: ms() };
+    return { code, msg: kind === 'rate_limited' ? t('tooFast') : String(e.message || kind).slice(0, 140), ms: ms() };
+  }
+  const g = b && b.gateway && b.gateway.code;
+  if (g) classUsage = { calls: g.requestsUsed, limit: g.requestLimit };
   const text = b && b.choices && b.choices[0] && b.choices[0].message ? (b.choices[0].message.content || '').trim() : '';
-  if (r.code === 200 && text) return { code: 200, text, body: b, ms: r.ms, model: b.model || body.model, cached: !!(b.api_demo && b.api_demo.cached), usage: { in: b.usage ? b.usage.prompt_tokens : 0, out: b.usage ? b.usage.completion_tokens : 0 } };
-  if (r.code === 401) { saveCode(classCode, false); codeMsg = t('codeBad'); return { code: 401, msg: t('codeBad') + '. ' + t('needCode'), full: true, ms: r.ms }; }
-  if (r.code === 429) { if (b) classUsage = { calls: b.calls, limit: b.limit }; return { code: 429, msg: t('limitHit', { limit: b ? b.limit : '' }), full: true, ms: r.ms }; }
-  if (b && b.error === 'not_configured') return { code: r.code, msg: t('aiNoKey', { code: r.code }), full: true, body: b, ms: r.ms };
-  const msg = r.code === 0 ? t('stNet') : (b && b.error ? String(b.detail || b.error).slice(0, 140) : 'HTTP ' + r.code);
-  return { code: r.code || 0, msg, body: b, ms: r.ms };
+  if (text) return { code: 200, text, body: b, ms: ms(), model: b.model || body.model, cached: !!(b.gateway && b.gateway.cached), usage: { in: b.usage ? b.usage.prompt_tokens : 0, out: b.usage ? b.usage.completion_tokens : 0 } };
+  return { code: 200, msg: 'HTTP 200', body: b, ms: ms() };
+}
+async function activateCode(code) {
+  const r = await gw.activate(code);
+  if (r.ok) { saveCode(code, true); codeMsg = ''; classUsage = null; }
+  else { saveCode(code, false); codeMsg = r.kind === 'bad_code' || r.kind === 'expired' ? t('codeBad') : (r.kind === 'network' ? t('stNet') : t('stErr', { code: r.kind })); }
+  return r.ok;
 }
 async function checkCode() {
   const inp = document.getElementById('classCode');
   const code = (inp ? inp.value : (codeDraft ?? classCode)).trim();
   if (!code) { codeMsg = t('codeEmpty'); render({ keepScroll: true }); return; }
   busy.code = true; render({ keepScroll: true });
-  const r = await timedFetch(AI_URL + '/status', { headers: { 'X-Class-Code': code } });
+  await activateCode(code);
   busy.code = false;
   codeDraft = null;
-  if (r.code === 200 && r.body && r.body.ok) { saveCode(code, true); codeMsg = ''; classUsage = { calls: r.body.calls, limit: r.body.limit }; }
-  else { saveCode(code, false); codeMsg = r.code === 401 ? t('codeBad') : (r.code === 0 ? t('stNet') : t('stErr', { code: r.code })); }
   render({ keepScroll: true });
   announce(codeVerified() ? t('codeOk') : codeMsg);
 }
@@ -1620,6 +1786,8 @@ function playAnalogy() {
   state.visited[state.screen] = true;
   save();
   render();
+  const urlCode = gw.codeFromUrl();
+  if (urlCode) { busy.code = true; render({ keepScroll: true }); activateCode(urlCode.trim()).then(() => { busy.code = false; render({ keepScroll: true }); }); }
   addEventListener('load', () => icons());
   // ─── Reveal ───
   const FONT_WAIT_MS = 1500;

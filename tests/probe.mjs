@@ -3,7 +3,7 @@
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const BASE = process.argv[2] || 'http://localhost:8822/';
 const CODE = process.env.CLASS_CODE || '';
-if (!CODE) { console.error('Set CLASS_CODE (the class code for the api-demo-api Worker).'); process.exit(2); }
+if (!CODE) { console.error('Set CLASS_CODE (an EDU- class code for app api-demo on the edu-gateway Worker).'); process.exit(2); }
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 const results = [];
 const check = (name, ok, info = '') => { results.push({ name, ok: !!ok, info }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  – ' + info : ''}`); };
@@ -15,7 +15,7 @@ page.setDefaultTimeout(8000);
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 // the NBP 404 is the lesson; the browser logs it as a resource error
-page.on('console', m => { if (m.type() === 'error' && !/Brak danych|status of 401/.test(m.text())) errors.push(m.text()); });
+page.on('console', m => { if (m.type() === 'error' && !/Brak danych|status of 40[01]/.test(m.text())) errors.push(m.text()); });
 const main = () => page.locator('main');
 const attr = (sel, a) => page.locator(sel).first().getAttribute(a);
 const shot = async name => { await page.waitForTimeout(450); return page.screenshot({ path: SHOTS + name + '.png', fullPage: true }); };
@@ -109,7 +109,8 @@ await page.fill('#classCode', CODE);
 await page.keyboard.press('Enter');
 await page.waitForSelector('[data-code-state="ok"]');
 check('right code accepted, send enabled', !(await page.locator('[data-act="ai-send"]').isDisabled()) && await page.locator('[data-todo="ai"] li[data-done="true"]').count() === 1);
-check('code masked in shown headers', !(await page.locator('#aiHeaders').textContent()).includes(CODE));
+{ const hdr = await page.locator('#aiHeaders').textContent(); const tok = await page.evaluate(() => localStorage.getItem('eduGateway.api-demo.token') || '');
+  check('shown headers: Bearer + X-App, code and token masked', hdr.includes('Authorization: Bearer') && hdr.includes('X-App: api-demo') && hdr.includes('/v1/chat') && !hdr.includes(CODE) && tok.length > 10 && !hdr.includes(tok)); }
 const body1 = await page.locator('#aiBodyPre').textContent();
 check('request body has no key', !/sk-|Bearer/.test(body1) && body1.includes('gpt-6-luna'));
 await page.click('[data-act="ai-send"]');
@@ -218,6 +219,14 @@ await page.click('#langSeg [data-lang="en"]');
 check('NBP docs switch to English page', (await attr('.doc-link[data-doc="nbp"]', 'href')).endsWith('/en.html'));
 await page.click('#langSeg [data-lang="pl"]');
 
+// ─── ?code= in the URL activates automatically and is removed from the address bar ───
+{ const p2 = await ctx.newPage(); p2.setDefaultTimeout(8000);
+  await p2.goto(BASE + '?lang=pl'); await p2.evaluate(() => localStorage.clear());
+  await p2.goto(BASE + '?lang=pl&code=' + encodeURIComponent(CODE) + '#ai');
+  await p2.waitForSelector('[data-code-state="ok"]');
+  check('?code= activates without typing', await p2.locator('[data-act="ai-send"]').isDisabled() === false);
+  check('?code= removed from the address bar', !p2.url().includes('code=') && p2.url().includes('lang=pl'), p2.url().replace(CODE, '<code>'));
+  await p2.close(); }
 check('no console/page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();
 const failed = results.filter(r => !r.ok).length;

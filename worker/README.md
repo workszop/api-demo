@@ -1,3 +1,8 @@
+> **DEPRECATED (2026-12-02).** The app now uses the shared edu-gateway Worker (see the edu-gateway repo).
+> This Worker (`api-demo-api`) is no longer called by the page and stays deployed only as a fallback.
+> Do not delete it before 2026-12-09 (then `npx wrangler delete api-demo-api`, after asking the owner).
+> Note: `worker/class-code.secret` now holds the edu-gateway EDU- code, not this Worker's code.
+
 # api-demo-api – class proxy for the AI steps
 
 The page (`index.html`) calls OpenAI through this Cloudflare Worker. The OpenAI key and the class code
