@@ -310,7 +310,7 @@ main { padding: 0; }
 .card-foot { padding: 14px 22px; border-top: 1px dashed var(--line-2); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.split { display: grid; grid-template-columns: minmax(20rem, 28rem) minmax(0, 1fr); gap: clamp(24px, 3vw, 44px); align-items: start; }
+.split { display: grid; grid-template-columns: minmax(20rem, 28rem) minmax(0, 1fr); gap: clamp(24px, 3vw, 44px); align-items: stretch; }
 .card-body p { margin: 0; line-height: 1.5; }
 .card-body p:not([class*="tone-"]) { color: var(--ink-2); }
 
@@ -394,6 +394,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--li
 .chip-red { background: var(--red-soft); color: var(--red-ink); }
 .chip-blue { background: var(--blue-soft); color: var(--blue-ink); }
 .chip-yellow { background: var(--yellow-soft); color: var(--yellow-ink); }
+.chip-grape { background: var(--grape-soft); color: var(--grape-ink); }
 
 /* url anatomy */
 .url { font-family: var(--font-mono); font-size: 14px; line-height: 1.9; word-break: break-all; background: var(--paper-2); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 10px 14px; }
@@ -1303,11 +1304,9 @@ function viewWeather() {
     <section class="sec stone"><div class="wrap">
       ${todoBox('weather', ['w_todo1', 'w_todo2', 'w_todo3'])}
       <div class="split">
-        <div>
           <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('route')}</span><h3>${t('w_concept')}</h3></span></div>
             <div class="card-body"><ol class="chain"><li class="link">${t('w_c1')}</li><li class="link">${t('w_c2')}</li><li class="link">${t('w_c3')}</li></ol>
             <details class="more"><summary>${t('w_more')}</summary><p>${t('w_moreTxt')}</p></details></div></div>
-        </div>
         <div class="card" id="lab-weather" data-status="${busy.weather ? 'loading' : (w.last ? (w.last.code === 200 ? 'ok' : 'error') : 'idle')}" data-city="${w.city}" data-fields="${w.fields.join(',')}" data-url="${esc(urlString(u))}" data-http="${w.last ? w.last.code : ''}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-blue">${ic('cloud-sun')}</span><h3>${t('lab')}: Open-Meteo</h3></span><span class="edu-chip chip-blue">GET</span></div>
           <div class="card-body">
@@ -1315,7 +1314,7 @@ function viewWeather() {
             <div class="field"><span class="label">${t('fields')}</span><div class="pills">${WX_FIELDS.map(f => `<label class="check"><input type="checkbox" data-field="${f.id}" ${w.fields.includes(f.id) ? 'checked' : ''}>${t('f_' + f.id)}</label>`).join('')}</div></div>
             <div class="subhead">${t('request')}</div>
             <div class="url" id="wxUrl">${urlHtml(u, prev)}</div>
-            <div class="legend"><span class="edu-chip chip-blue">${t('lg_host')}</span><span class="edu-chip tone-grape">${t('lg_path')}</span><span class="edu-chip chip-green">${t('lg_param')}</span></div>
+            <div class="legend"><span class="edu-chip chip-blue">${t('lg_host')}</span><span class="edu-chip chip-grape">${t('lg_path')}</span><span class="edu-chip chip-green">${t('lg_param')}</span></div>
             ${w.fields.length === 0 ? `<p class="callout tone-red edu-block" style="margin-top:12px" role="status">${t('pickField')}</p>` : ''}
             ${docsBlock(['weather'])}
           </div>
@@ -1380,7 +1379,7 @@ function viewNbp() {
             ${n.mode === 'date' ? `<div class="field"><label for="nbpDate">${t('date')}</label><div class="row"><input class="input" style="max-width:220px" id="nbpDate" type="date" value="${n.date}" max="${isoDate(new Date())}"><span class="edu-chip ${isWeekend(n.date) ? 'chip-yellow' : ''}">${isWeekend(n.date) ? t('weekend') : t('weekday')}</span></div></div>` : ''}
             <div class="subhead">${t('request')}</div>
             <div class="url">${urlHtml(u)}</div>
-            <div class="legend"><span class="edu-chip chip-blue">${t('lg_host')}</span><span class="edu-chip tone-grape">${t('lg_path')}</span><span class="edu-chip chip-green">${t('lg_param')}</span></div>
+            <div class="legend"><span class="edu-chip chip-blue">${t('lg_host')}</span><span class="edu-chip chip-grape">${t('lg_path')}</span><span class="edu-chip chip-green">${t('lg_param')}</span></div>
             ${docsBlock(['nbp'])}
           </div>
           <div class="card-foot"><button type="button" class="${isDone('nbp') ? 'btn-ghost' : 'edu-btn'}" data-act="nbp-send" ${busy.nbp ? 'disabled' : ''}>${ic('send')} ${busy.nbp ? t('sending') : t('send')}</button><span class="hint">${l ? t('timeMs', { ms: l.ms }) : ''}</span></div>
