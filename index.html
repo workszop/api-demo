@@ -440,7 +440,16 @@ pre.code { margin: 0; font-family: var(--font-mono); font-size: 13px; line-heigh
 .flow .link:not(:last-child)::after { content: "→"; top: 50%; left: 100%; transform: translate(7px, -50%); }
 .answer { background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 14px 16px; line-height: 1.55; white-space: pre-wrap; min-height: 60px; color: var(--ink); }
 .answer.loading { color: var(--ink-2); }
-.trace-call + .trace-call { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line-2); }
+.trace { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.trace-body { display: grid; grid-template-columns: minmax(0, 19rem) minmax(0, 1fr); gap: 12px 28px; align-items: start; }
+.trace-payload { min-width: 0; }
+.trace-call + .trace-call { margin-top: 12px; }
+.step-n { font-family: var(--font-display); font-weight: 700; font-size: 18px; }
+.route { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.route-arrow { font-family: var(--font-mono); color: var(--ink-2); }
+.chip-ink { background: var(--ink); color: var(--paper); }
+#combineJourney { scroll-margin-top: 64px; }
+li.empty, li.callout { list-style: none; }
 
 /* quiz */
 .q { margin-bottom: 22px; }
@@ -468,7 +477,7 @@ footer.edu-foot a { color: var(--ink); }
 @media (max-width: 900px) {
   .code-top { margin-left: 0; flex: 1 1 100%; }
   .code-top .input { flex: 1 1 120px; width: auto; min-width: 0; }
-  .split, .grid3, .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .split, .grid3, .grid2, .trace-body { grid-template-columns: minmax(0, 1fr); }
   .pair > #ai-answer { position: static; }
   .flow { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .flow .link:not(:last-child)::after { content: "↓"; top: 100%; left: 50%; transform: translateX(-50%); }
@@ -848,19 +857,28 @@ const T = {
     c_todo1: 'Zadaj pytanie o pogodę. Sprawdź, które API wybrał model.',
     c_todo2: 'Zadaj pytanie o kurs waluty. Zobacz, że tym razem model wybrał inne API.',
     c_concept: 'Co dzieje się po kliknięciu',
-    c_k1: 'Aplikacja wysyła modelowi pytanie i listę API, z których może skorzystać.',
-    c_k2: 'Model nie odpowiada od razu. Odsyła zamówienie: które API i z jakimi parametrami.',
-    c_k3: 'Aplikacja wysyła to zapytanie do API. Model sam nie ma dostępu do internetu.',
-    c_k4: 'Aplikacja przekazuje modelowi dane z API.',
-    c_k5: 'Model pisze odpowiedź na podstawie tych danych.',
+    c_k1: 'Twoje pytanie trafia do aplikacji. Aplikacja wysyła je modelowi razem z listą dostępnych API.',
+    c_k2: 'Model nie odpowiada od razu. Odsyła zamówienie: które API wywołać i z jakimi parametrami.',
+    c_k3: 'Aplikacja zamienia zamówienie na adres i wysyła zapytanie do API.',
+    c_k4: 'API odsyła dane do aplikacji.',
+    c_k5: 'Aplikacja wysyła modelowi pytanie drugi raz, tym razem z danymi.',
+    c_k6: 'Model pisze odpowiedź na podstawie tych danych.',
     c_note: 'Tak działają asystenci AI, którzy „sprawdzają coś w internecie” albo w firmowym systemie. Programiści nazywają to wywoływaniem narzędzi (tool calling).',
     c_sugg: 'Przykładowe pytania:', c_s1: 'Czy w Zakopanem jest teraz mróz?', c_s2: 'Ile złotych zapłacę dziś za 250 euro?', c_s3: 'Czy w Gdańsku przyda się dziś parasol?',
-    c_tools: 'Co model dostaje razem z pytaniem',
     c_pick: 'Masz do dyspozycji dwa API. "weather": aktualna pogoda (temperatura, opady, wiatr) w jednym z miast: warszawa, krakow, gdansk, zakopane, wroclaw. "nbp": najnowszy kurs średni NBP jednej z walut: EUR, USD, GBP, CHF, CZK. Nie odpowiadaj na pytanie. Zwróć JSON z listą zapytań do API potrzebnych do odpowiedzi (najwyżej dwa). Dla "weather" podaj city, a currency ustaw na null. Dla "nbp" podaj currency, a city ustaw na null. Jeśli żadne API nie pomoże albo miasta lub waluty nie ma na liście, zwróć pustą listę.',
     c_sys: 'Odpowiadaj po polsku w dwóch zdaniach. Korzystaj wyłącznie z danych dołączonych do pytania. Jeśli danych brakuje, powiedz wprost, że nie masz API, które to sprawdzi, i niczego nie zgaduj.',
-    c_t1: '1. Zamówienie modelu', c_t2: '2. Aplikacja pyta API', c_t3: '3. Odpowiedź modelu',
-    c_t1hint: 'To prawdziwa odpowiedź modelu: nie tekst dla człowieka, tylko zamówienie dla aplikacji.',
-    c_noCall: 'Model uznał, że żadne z tych API nie pomoże. Aplikacja niczego nie wysłała.',
+    c_traceH: 'Droga Twojego pytania', c_traceEmpty: 'Zadaj pytanie. Zobaczysz tu krok po kroku, dokąd trafiło, co zrobił model, jakie dane dostał i jak powstała odpowiedź.',
+    act_you: 'Ty', act_app: 'Aplikacja', act_model: 'Model AI',
+    c_r1: 'Pytanie idzie do modelu', c_e1: 'Aplikacja wysłała modelowi dwie rzeczy: Twoje pytanie i listę API, z których może skorzystać.',
+    c_r2: 'Model zamawia dane', c_e2: 'Model nie odpowiedział na pytanie. Odesłał zamówienie dla aplikacji: które API wywołać i z jakimi parametrami. To właśnie jest wywołanie narzędzia (tool calling).',
+    c_e2none: 'Model uznał, że żadne z tych API nie pomoże, i odesłał puste zamówienie.',
+    c_r3: 'Aplikacja pyta API', c_e3: 'Aplikacja zamieniła zamówienie na adres i wysłała zapytanie. Model sam nie ma dostępu do internetu, więc robi to za niego aplikacja.',
+    c_r4: 'API odsyła dane', c_e4: 'To odpowiedź serwera dla aplikacji. Model jeszcze jej nie widział.',
+    c_skip: 'Kroki 3 i 4 pominięte: aplikacja nie wysłała żadnego zapytania do API, więc nie ma danych.',
+    c_r5: 'Dane wracają do modelu', c_e5: 'Aplikacja wysłała modelowi pytanie drugi raz. Tym razem dołączyła do niego dane z API.', c_e5none: 'Aplikacja wysłała modelowi pytanie drugi raz, ale bez danych, bo żadne API nie zostało wywołane.',
+    c_r6: 'Model odpowiada', c_e6: 'Model przeczytał dołączone dane i napisał odpowiedź. Liczby pochodzą z API, a nie z pamięci modelu.', c_e6none: 'Model nie dostał danych, więc nie może podać aktualnej wartości.',
+    c_p_q: 'Pytanie', c_p_tools: 'Lista API, którą dostał model', c_p_order: 'Zamówienie modelu (JSON)', c_p_url: 'Zapytanie aplikacji', c_p_resp: 'Odpowiedź API (JSON)', c_p_msg: 'Wiadomość do modelu', c_p_sys: 'Instrukcja, którą dostał model',
+    c_wait: 'Czekam na odpowiedź…',
     c_badPick: 'Model odesłał zamówienie, którego aplikacja nie umie odczytać. Spróbuj jeszcze raz.',
     c_apiFail: 'API nie odesłało danych (HTTP {code}).',
     c_api_weather: 'API pogody', c_api_nbp: 'API NBP',
@@ -1010,19 +1028,28 @@ const T = {
     c_todo1: 'Ask a question about the weather. Check which API the model picked.',
     c_todo2: 'Ask a question about an exchange rate. See that this time the model picked a different API.',
     c_concept: 'What happens when you click',
-    c_k1: 'The app sends the model your question and a list of APIs it may use.',
-    c_k2: 'The model doesn\'t answer yet. It sends back an order: which API and with which parameters.',
-    c_k3: 'The app sends that request to the API. The model itself has no internet access.',
-    c_k4: 'The app passes the API data to the model.',
-    c_k5: 'The model writes the answer based on that data.',
+    c_k1: 'Your question goes to the app. The app sends it to the model together with a list of available APIs.',
+    c_k2: 'The model doesn\'t answer yet. It sends back an order: which API to call and with which parameters.',
+    c_k3: 'The app turns the order into an address and sends the request to the API.',
+    c_k4: 'The API sends data back to the app.',
+    c_k5: 'The app sends the model the question a second time, now with the data.',
+    c_k6: 'The model writes the answer based on that data.',
     c_note: 'This is how AI assistants "look something up" on the internet or in a company system. Programmers call it tool calling.',
     c_sugg: 'Example questions:', c_s1: 'Is it freezing in Zakopane right now?', c_s2: 'How many złoty will I pay for 250 euro today?', c_s3: 'Will I need an umbrella in Gdańsk today?',
-    c_tools: 'What the model receives with the question',
     c_pick: 'You have two APIs available. "weather": current weather (temperature, precipitation, wind) in one of these cities: warszawa, krakow, gdansk, zakopane, wroclaw. "nbp": the latest NBP mid exchange rate of one of these currencies: EUR, USD, GBP, CHF, CZK. Do not answer the question. Return JSON with the list of API requests needed to answer it (two at most). For "weather" give city and set currency to null. For "nbp" give currency and set city to null. If no API helps, or the city or currency is not on the list, return an empty list.',
     c_sys: 'Answer in English in two sentences. Use only the data attached to the question. If data is missing, say plainly that you have no API to check it and do not guess.',
-    c_t1: '1. The model\'s order', c_t2: '2. The app calls the API', c_t3: '3. The model\'s answer',
-    c_t1hint: 'This is the model\'s real reply: not text for a person, but an order for the app.',
-    c_noCall: 'The model decided that neither API would help. The app sent nothing.',
+    c_traceH: 'Your question\'s journey', c_traceEmpty: 'Ask a question. You will see here, step by step, where it went, what the model did, what data it got and how the answer was made.',
+    act_you: 'You', act_app: 'App', act_model: 'AI model',
+    c_r1: 'The question goes to the model', c_e1: 'The app sent the model two things: your question and a list of APIs it may use.',
+    c_r2: 'The model orders data', c_e2: 'The model did not answer the question. It sent back an order for the app: which API to call and with which parameters. This is tool calling.',
+    c_e2none: 'The model decided that neither API would help and sent back an empty order.',
+    c_r3: 'The app calls the API', c_e3: 'The app turned the order into an address and sent the request. The model has no internet access of its own, so the app does it for the model.',
+    c_r4: 'The API sends data back', c_e4: 'This is the server\'s reply to the app. The model has not seen it yet.',
+    c_skip: 'Steps 3 and 4 skipped: the app sent no API request, so there is no data.',
+    c_r5: 'The data goes back to the model', c_e5: 'The app sent the model the question a second time. This time it attached the data from the API.', c_e5none: 'The app sent the model the question a second time, but without data, because no API was called.',
+    c_r6: 'The model answers', c_e6: 'The model read the attached data and wrote the answer. The numbers come from the API, not from the model\'s memory.', c_e6none: 'The model got no data, so it cannot give a current value.',
+    c_p_q: 'Question', c_p_tools: 'The API list the model received', c_p_order: 'The model\'s order (JSON)', c_p_url: 'The app\'s request', c_p_resp: 'API response (JSON)', c_p_msg: 'Message to the model', c_p_sys: 'The instruction the model received',
+    c_wait: 'Waiting for a reply…',
     c_badPick: 'The model sent an order the app cannot read. Try again.',
     c_apiFail: 'The API returned no data (HTTP {code}).',
     c_api_weather: 'Weather API', c_api_nbp: 'NBP API',
@@ -1075,7 +1102,7 @@ function freshState() {
   };
 }
 function validRun(r) {
-  return !!r && typeof r === 'object' && typeof r.question === 'string' && (r.calls === null || Array.isArray(r.calls)) && Array.isArray(r.steps) && r.steps.every(x => x && COMBINE_APIS.includes(x.api) && x.url && Array.isArray(x.url.params));
+  return !!r && typeof r === 'object' && typeof r.question === 'string' && typeof r.prompt === 'string' && (r.calls === null || Array.isArray(r.calls)) && Array.isArray(r.steps) && r.steps.every(x => x && COMBINE_APIS.includes(x.api) && x.url && Array.isArray(x.url.params));
 }
 function loadState() {
   try {
@@ -1487,27 +1514,42 @@ function parsePick(text) {
   }
   return out.slice(0, 2);
 }
-let combineStage = 0; // 1-5 while a run is in progress: which link of the chain is lit
+let combineStage = 0; // 1-6 while a run is in progress: the step the app is waiting on
 function viewCombine() {
   const c = state.combine, r = c.run;
   const ok = codeVerified();
   const q = c.question || t('c_s1');
   const status = busy.combine ? 'loading' : (r ? (r.answer && r.answer.ok ? 'ok' : 'error') : 'idle');
-  const apiChip = a => `<span class="edu-chip ${a === 'weather' ? 'chip-blue' : 'chip-green'}">${t('c_api_' + a)}</span>`;
-  const pending = `<p class="empty">${t(busy.combine ? 'fetchingData' : 'notYet')}</p>`;
-  const t1 = r && r.calls ? `<pre class="code" id="cPick">${jsonHtml({ calls: r.calls }, ['api'])}</pre><p class="hint" style="margin-top:10px">${t(r.calls.length ? 'c_t1hint' : 'c_noCall')}</p>`
-    : (r && r.error ? `<p class="callout tone-red edu-block" role="status">${esc(r.error)}</p>` : pending);
-  const t2 = r && r.calls && r.steps.length ? r.steps.map(x => `<div class="trace-call" data-api="${x.api}" data-http="${x.code}"><div class="row" style="margin-bottom:8px">${apiChip(x.api)}${statusChip(x.code)}</div><div class="url">${urlHtml(x.url)}</div>${x.line ? `<pre class="code" style="margin-top:8px">${esc(x.line)}</pre>` : `<p class="hint" style="margin-top:8px">${t('c_apiFail', { code: x.code })}</p>`}</div>`).join('')
-    : (r && r.calls && !r.calls.length ? `<p class="empty">${t('c_noCall')}</p>` : pending);
-  const t3 = r && r.answer ? (r.answer.ok ? `<div class="answer">${esc(r.answer.text)}</div>` : `<p class="callout tone-red edu-block" role="status">${esc(r.answer.text)}</p>`) : pending;
-  const trace = (key, has, title, icn, chips, body) => `<div class="card" data-trace="${key}" data-has="${has}"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic(icn)}</span><h3>${t(title)}</h3></span>${chips}</div><div class="card-body">${body}</div></div>`;
+  const ACT = { you: 'chip-yellow', app: 'chip-ink', model: 'chip-grape', weather: 'chip-blue', nbp: 'chip-green' };
+  const actor = a => `<span class="edu-chip ${ACT[a]}">${t(a === 'weather' || a === 'nbp' ? 'c_api_' + a : 'act_' + a)}</span>`;
+  const route = (...a) => `<span class="route">${a.map(x => Array.isArray(x) ? x.map(actor).join('') : actor(x)).join('<span class="route-arrow" aria-hidden="true">→</span>')}</span>`;
+  const sub = k => `<div class="subhead">${t(k)}</div>`;
+  const row = (n, key, who, explain, payload) => `<li class="card trace-step" data-trace="${key}" data-n="${n}"><div class="card-head"><span class="tile-h"><span class="badge tone-ink step-n">${n}</span><h3>${t('c_r' + n)}</h3></span>${who}</div><div class="card-body trace-body"><p>${explain}</p><div class="trace-payload">${payload}</div></div></li>`;
+  const rows = [];
+  if (r) {
+    const apis = r.calls ? [...new Set(r.steps.map(x => x.api))] : [];
+    rows.push(row(1, 'ask', route('you', 'app', 'model'), t('c_e1'), `${sub('c_p_q')}<div class="answer" id="cAsked">${esc(r.question)}</div><details class="more"><summary>${t('c_p_tools')}</summary><p id="cTools">${esc(t('c_pick'))}</p></details>`));
+    if (r.calls) {
+      rows.push(row(2, 'pick', route('model', 'app'), t(r.calls.length ? 'c_e2' : 'c_e2none'), `${sub('c_p_order')}<pre class="code" id="cPick">${jsonHtml({ calls: r.calls }, ['api'])}</pre>`));
+      if (!r.calls.length) rows.push(`<li class="callout tone-stone edu-block" data-trace="skip">${t('c_skip')}</li>`);
+      else if (r.steps.length) {
+        rows.push(row(3, 'calls', route('app', apis), t('c_e3'), sub('c_p_url') + r.steps.map(x => `<div class="trace-call" data-api="${x.api}" data-http="${x.code}"><div class="url">${urlHtml(x.url)}</div></div>`).join('')));
+        rows.push(row(4, 'data', route(apis, 'app'), t('c_e4'), sub('c_p_resp') + r.steps.map(x => `<div class="trace-call"><div class="row" style="margin-bottom:8px">${actor(x.api)}${statusChip(x.code)}</div>${x.raw ? `<pre class="code">${jsonHtml(x.raw)}</pre>` : `<p class="hint">${t('c_apiFail', { code: x.code })}</p>`}</div>`).join('')));
+      }
+    }
+    const hasData = r.steps.some(x => x.line);
+    if (r.prompt) rows.push(row(5, 'prompt', route('app', 'model'), t(hasData ? 'c_e5' : 'c_e5none'), `${sub('c_p_msg')}<pre class="code" id="cPrompt">${esc(r.prompt)}</pre><details class="more"><summary>${t('c_p_sys')}</summary><p>${esc(t('c_sys'))}</p></details>`));
+    if (r.answer && r.prompt) rows.push(row(6, 'answer', route('model', 'app', 'you'), t(r.answer.ok ? (hasData ? 'c_e6' : 'c_e6none') : 'c_e6none'), sub('answer') + (r.answer.ok ? `<div class="answer">${esc(r.answer.text)}</div>` : `<p class="callout tone-red edu-block" role="status">${esc(r.answer.text)}</p>`)));
+    else if (r.answer) rows.push(`<li class="callout tone-red edu-block" data-trace="error" role="status">${esc(r.answer.text)}</li>`);
+    if (busy.combine) rows.push(`<li class="empty" data-trace="wait">${ic('loader')} ${t('c_k' + combineStage)} ${t('c_wait')}</li>`);
+  }
   return `<section class="view" data-view="combine">
     ${head('c_h', 'c_lead')}
     <section class="sec stone"><div class="wrap">
       ${todoBox('combine', ['c_todo1', 'c_todo2'])}
       <div class="split">
         <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink">${ic('workflow')}</span><h3>${t('c_concept')}</h3></span></div>
-          <div class="card-body"><ol class="chain" id="combineChain">${[1, 2, 3, 4, 5].map(i => `<li class="link ${busy.combine && combineStage === i ? 'on' : ''}" data-k="${i}">${t('c_k' + i)}</li>`).join('')}</ol>
+          <div class="card-body"><ol class="chain" id="combineChain">${[1, 2, 3, 4, 5, 6].map(i => `<li class="link ${busy.combine && combineStage === i ? 'on' : ''}" data-k="${i}">${t('c_k' + i)}</li>`).join('')}</ol>
           <p class="hint" style="margin-top:14px">${t('c_note')}</p></div></div>
         <div class="card" id="lab-combine" data-status="${status}" data-stage="${busy.combine ? combineStage : 0}" data-apis="${r && r.calls ? r.calls.map(x => x.api).join(',') : ''}" data-apis-seen="${c.apisSeen.join(',')}">
           <div class="card-head"><span class="tile-h"><span class="badge tone-yellow">${ic('link')}</span><h3>${t('lab')}: ${t('nav_combine')}</h3></span></div>
@@ -1517,18 +1559,14 @@ function viewCombine() {
               <div class="row" style="margin-bottom:8px"><span class="hint">${t('c_sugg')}</span>${[1, 2, 3].map(i => `<button type="button" class="btn-ghost btn-sm" data-csugg="${i}">${t('c_s' + i)}</button>`).join('')}</div>
               <textarea class="input" id="cQ" rows="2">${esc(q)}</textarea>
               <div class="send-row"><button type="button" class="${isDone('combine') || !ok ? 'btn-ghost' : 'edu-btn'}" data-act="combine-run" ${busy.combine || !ok ? 'disabled' : ''}>${ic('send')} ${busy.combine ? t('fetchingData') : t('run')}</button><span class="hint">${ok ? `<span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>` : t('needCode')}</span></div></div>
-            <details class="more" style="margin-bottom:16px"><summary>${t('c_tools')}</summary><p id="cTools">${esc(t('c_pick'))}</p></details>
             ${docsBlock(['weather', 'nbp', 'ai'])}
           </div>
         </div>
       </div>
     </div></section>
-    <section class="sec"><div class="wrap">
-      <div class="grid3" id="combineTrace">
-        ${trace('pick', !!(r && r.calls), 'c_t1', 'clipboard-list', r && r.calls ? r.calls.map(x => apiChip(x.api)).join('') : '', t1)}
-        ${trace('calls', !!(r && r.calls && r.steps.length), 'c_t2', 'send', '', t2)}
-        ${trace('answer', !!(r && r.answer), 'c_t3', 'message-square-text', '', t3)}
-      </div>
+    <section class="sec" id="combineJourney"><div class="wrap">
+      <div class="sec-head"><span class="badge badge-lg tone-ink">${ic('route')}</span><h2>${t('c_traceH')}</h2></div>
+      ${r ? `<ol class="trace" id="combineTrace" data-steps="${rows.length}">${rows.join('')}</ol>` : `<p class="empty" id="combineTrace" data-steps="0">${t('c_traceEmpty')}</p>`}
     </div></section>
     ${nextBar()}
   </section>`;
@@ -1711,39 +1749,40 @@ async function runCombine() {
   if (busy.combine || !codeVerified()) return;
   const question = (c.question || t('c_s1')).trim();
   if (!question) return;
-  const stage = n => { combineStage = n; render({ keepScroll: true }); };
-  const r = c.run = { question, calls: null, steps: [], answer: null, error: '' };
-  busy.combine = true; stage(1);
-  const finish = () => { busy.combine = false; combineStage = 0; save(); render({ keepScroll: true }); };
-  // 1-2: the model picks the API
+  // the journey grows below the lab card: bring it to the top after every step so the student sees where the question is
+  const show = () => { render({ keepScroll: true }); const j = document.getElementById('combineJourney'); if (j && state.screen === 'combine') j.scrollIntoView({ block: 'start' }); };
+  const stage = n => { combineStage = n; show(); };
+  const r = c.run = { question, calls: null, steps: [], prompt: '', answer: null };
+  busy.combine = true; stage(2); // step 1 is shown at once; the app now waits for the model's order
+  const finish = () => { busy.combine = false; combineStage = 0; save(); show(); announce(r.answer.text.slice(0, 200)); };
   const pick = await callAi(pickBody(question));
-  if (!pick.ok) { r.error = aiFailText(pick); r.answer = { ok: false, text: r.error }; finish(); announce(r.error); return; }
+  if (!pick.ok) { r.answer = { ok: false, text: aiFailText(pick) }; finish(); return; }
   r.calls = parsePick(pick.text);
-  if (!r.calls) { r.error = t('c_badPick'); r.answer = { ok: false, text: r.error }; finish(); announce(r.error); return; }
-  stage(2);
-  // 3: the app makes the calls the model asked for
-  if (r.calls.length) stage(3);
+  if (!r.calls) { r.answer = { ok: false, text: t('c_badPick') }; finish(); return; }
+  // steps 3-4: the app makes the calls the model ordered
+  if (r.calls.length) stage(4);
   for (const call of r.calls) {
     const url = call.api === 'weather' ? wxUrl(call.city, COMBINE_WX_FIELDS) : nbpUrl(call.currency, 'latest');
     const res = await timedFetch(urlString(url));
-    let line = '';
+    let line = '', raw = null;
     if (call.api === 'weather' && res.code === 200 && res.body && res.body.current) {
       const w = res.body.current;
+      raw = { current: w };
       line = t('dataWx', { loc: t('loc_' + call.city), time: (w.time || '').slice(11, 16), temp: fmt(w.temperature_2m, 1), desc: t(wmoKey(w.weather_code)).toLowerCase(), rain: fmt(w.precipitation, 1), wind: fmt(w.wind_speed_10m, 0) });
     } else if (call.api === 'nbp' && res.code === 200 && res.body && res.body.rates) {
+      raw = { currency: res.body.currency, code: res.body.code, rates: res.body.rates };
       line = t('dataNbp', { date: res.body.rates[0].effectiveDate, code: call.currency, mid: fmt(res.body.rates[0].mid, 4) });
     }
-    r.steps.push({ api: call.api, url, code: res.code, line });
-    render({ keepScroll: true });
+    r.steps.push({ api: call.api, url, code: res.code, line, raw });
   }
-  // 4-5: the data goes back to the model, which answers
-  stage(4);
+  // steps 5-6: the question goes to the model again, now with the data
   const data = r.steps.filter(x => x.line).map(x => '• ' + x.line).join('\n');
-  const res = await callAi({ model: AI_MODEL, max_completion_tokens: 400, messages: [{ role: 'system', content: t('c_sys') }, { role: 'user', content: question + (data ? `\n\n${t('dataHdr')}\n${data}` : '') }] });
+  r.prompt = question + (data ? `\n\n${t('dataHdr')}\n${data}` : '');
+  stage(6);
+  const res = await callAi({ model: AI_MODEL, max_completion_tokens: 400, messages: [{ role: 'system', content: t('c_sys') }, { role: 'user', content: r.prompt }] });
   r.answer = { ok: !!res.ok, text: res.ok ? res.text : aiFailText(res) };
   if (res.ok) for (const x of r.steps) if (x.line && !c.apisSeen.includes(x.api)) c.apisSeen.push(x.api);
   finish();
-  announce(r.answer.text.slice(0, 200));
 }
 
 // ─── Event listeners ────────────────────────────

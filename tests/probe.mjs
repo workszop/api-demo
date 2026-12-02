@@ -128,7 +128,7 @@ await shot('04-ai');
 
 // ─── Combine ───
 await page.click('[data-go="combine"]');
-check('combine: idle before the first run', await attr('#lab-combine', 'data-status') === 'idle' && await attr('[data-trace="pick"]', 'data-has') === 'false');
+check('combine: idle before the first run', await attr('#lab-combine', 'data-status') === 'idle' && await attr('#combineTrace', 'data-steps') === '0');
 const combineRun = async n => {
   await page.click(`[data-csugg="${n}"]`);
   const q = await page.locator('#cQ').inputValue();
@@ -143,6 +143,8 @@ check('combine weather: model picked the weather API', await attr('#lab-combine'
 check('combine weather: app called Open-Meteo', (await page.locator('[data-trace="calls"] .url').first().textContent()).includes('api.open-meteo.com') && await attr('[data-trace="calls"] .trace-call', 'data-http') === '200');
 const ans1 = await page.locator('[data-trace="answer"] .answer').textContent();
 check('combine weather: answer mentions a number', /\d/.test(ans1), ans1.slice(0, 200));
+check('combine weather: all six journey steps shown in order', JSON.stringify(await page.$$eval('#combineTrace > [data-trace]', els => els.map(e => e.dataset.trace))) === JSON.stringify(['ask', 'pick', 'calls', 'data', 'prompt', 'answer']));
+check('combine weather: journey shows the question sent and the data given to the model', (await page.locator('#cAsked').textContent()) === cq1 && (await page.locator('#cPrompt').textContent()).includes('Open-Meteo') && (await page.locator('[data-trace="data"] pre.code').textContent()).includes('temperature_2m'));
 check('combine: first task ticked only', await page.locator('[data-todo="combine"] li[data-done="true"]').count() === 1);
 // exchange-rate question: a different API
 const cq2 = await combineRun(2);
@@ -156,7 +158,7 @@ check('combine tasks all done', await page.locator('[data-todo="combine"] li[dat
 await page.fill('#cQ', 'Kto napisał "Pana Tadeusza"?');
 await page.click('[data-act="combine-run"]');
 await waitStatus('#lab-combine');
-check('combine off-topic: no API call made', await attr('#lab-combine', 'data-apis') === '' && await page.locator('[data-trace="calls"] .trace-call').count() === 0, await page.locator('#cPick').textContent());
+check('combine off-topic: no API call made', await attr('#lab-combine', 'data-apis') === '' && await page.locator('[data-trace="calls"]').count() === 0 && await page.locator('[data-trace="skip"]').count() === 1, await page.locator('#cPick').textContent());
 await shot('05-combine');
 
 // ─── Quiz ───
