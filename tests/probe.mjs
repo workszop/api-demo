@@ -15,9 +15,10 @@ page.setDefaultTimeout(8000);
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 // the NBP 404 is the lesson; the browser logs it as a resource error
-page.on('console', m => { if (m.type() === 'error' && !/Brak danych|status of 40[01]/.test(m.text())) errors.push(m.text()); });
+page.on('console', m => { if (m.type() === 'error' && !/Brak danych|status of 401/.test(m.text())) errors.push(m.text()); });
 const main = () => page.locator('main');
 const attr = (sel, a) => page.locator(sel).first().getAttribute(a);
+const attrOn = (pg, sel, a) => pg.locator(sel).first().getAttribute(a);
 const shot = async name => { await page.waitForTimeout(450); return page.screenshot({ path: SHOTS + name + '.png', fullPage: true }); };
 const waitStatus = (sel, notVal = 'loading') => page.waitForFunction(([s, v]) => { const el = document.querySelector(s); return el && el.dataset.status !== v && el.dataset.status !== 'idle'; }, [sel, notVal], { timeout: 30000 });
 
@@ -160,6 +161,7 @@ await page.click('#langSeg [data-lang="pl"]');
 // persistence
 await page.reload();
 await page.waitForFunction(() => document.documentElement.classList.contains('app-ready'));
+await page.waitForSelector('[data-code-state="ok"]'); // session restored after reload
 check('progress survives refresh', (await attr('main', 'data-done')).split(',').length === 6, await attr('main', 'data-done'));
 
 // reset with confirmation
@@ -227,6 +229,43 @@ await page.click('#langSeg [data-lang="pl"]');
   check('?code= activates without typing', await p2.locator('[data-act="ai-send"]').isDisabled() === false);
   check('?code= removed from the address bar', !p2.url().includes('code=') && p2.url().includes('lang=pl'), p2.url().replace(CODE, '<code>'));
   await p2.close(); }
+// ─── Sessions, real status, empty answer (stubbed chat), stale flag ───
+{ const p3 = await ctx.newPage(); p3.setDefaultTimeout(8000);
+  const TOK = 'eduGateway.api-demo.token';
+  const reqs = [];
+  p3.on('request', r => { if (r.url().includes('/v1/')) reqs.push(r.method() + ' ' + new URL(r.url()).pathname); });
+  // a flag from the old Worker without any gateway session must not look verified
+  await p3.goto(BASE + '?lang=pl'); await p3.evaluate(c => { localStorage.clear(); localStorage.setItem('apiDemo.code', 'stary-kod'); localStorage.setItem('apiDemo.codeOk', 'stary-kod'); }, CODE);
+  await p3.goto(BASE + '?lang=pl&stale=1#ai'); await p3.waitForFunction(() => document.documentElement.classList.contains('app-ready'));
+  await p3.waitForTimeout(1500);
+  check('stale codeOk without a session: no green chip, asks for re-check', await p3.locator('[data-code-state="ok"]').count() === 0 && await p3.locator('[data-act="ai-send"]').isDisabled() && (await p3.locator('[data-code-state="bad"]').textContent()).includes('ponownie'));
+  // activate, then check again: a logout fires and the token changes
+  await p3.fill('#classCode', CODE); await p3.keyboard.press('Enter'); await p3.waitForSelector('[data-code-state="ok"]');
+  const tok1 = await p3.evaluate(k => localStorage.getItem(k), TOK);
+  check('usage shown right after the check', /z \d+\./.test(await p3.locator('#codeBox .hint').textContent()));
+  reqs.length = 0;
+  await p3.click('[data-act="code-check"]'); await p3.waitForFunction(() => document.querySelector('[data-code-state="ok"]'));
+  await p3.waitForTimeout(800);
+  const tok2 = await p3.evaluate(k => localStorage.getItem(k), TOK);
+  check('second check logs the old session out and activates a new one', reqs.includes('POST /v1/logout') && reqs.includes('POST /v1/activate') && tok1 && tok2 && tok1 !== tok2, reqs.join(','));
+  const old = await p3.evaluate(async ([t, b]) => (await fetch(b + '/v1/session', { headers: { Authorization: 'Bearer ' + t, 'X-App': 'api-demo' } })).status, [tok1, 'https://edu-gateway.andrzey-jankowski.workers.dev']);
+  check('old token is rejected after the re-check', old === 401, String(old));
+  // stubbed chat answers
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  let mode = 'empty';
+  await p3.route('**/v1/chat', r => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    if (mode === 'empty') return r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ model: 'gpt-6-luna', choices: [{ message: { content: '' } }], usage: { prompt_tokens: 5, completion_tokens: 0 }, gateway: { cached: false, code: { requestsUsed: 1, requestLimit: 9 } } }) });
+    return r.fulfill({ status: 503, headers: cors, contentType: 'application/json', body: JSON.stringify({ error: { code: 'provider_not_configured', message: 'no key' } }) });
+  });
+  await p3.click('[data-act="ai-send"]'); await p3.waitForFunction(() => { const e = document.querySelector('#lab-ai'); return e && e.dataset.status === 'error'; });
+  check('empty 200 answer: readable message, JSON kept, no crash', await p3.locator('#ai-answer .callout').count() === 1 && await p3.locator('#aiResJson').count() === 1 && await attrOn(p3, '#lab-ai', 'data-http') === '200');
+  mode = 'nokey';
+  await p3.click('[data-act="ai-send"]'); await p3.waitForFunction(() => { const e = document.querySelector('#lab-ai'); return e && e.dataset.http === '503'; });
+  check('real HTTP status and error JSON shown (503)', await p3.locator('#aiResJson').count() === 1 && (await p3.locator('#aiResJson').textContent()).includes('provider_not_configured') && (await p3.locator('#ai-answer .callout').textContent()).includes('503'));
+  const sent = await p3.evaluate(() => document.getElementById('aiBodyPre').textContent);
+  check('shown request body includes stream:false (what is really sent)', /"stream":\s*false/.test(sent));
+  await p3.close(); }
 check('no console/page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();
 const failed = results.filter(r => !r.ok).length;
