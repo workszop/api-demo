@@ -521,10 +521,10 @@ footer.edu-foot a { color: var(--ink); }
    Sets globalThis.EduGateway and globalThis.GatewayError. No UI strings: map `kind` to your own text.
    chat()/embeddings() are non-streaming (stream:false is forced): the server reports stream failures
    as HTTP 200 + SSE `event: error`, which this client deliberately does not handle.
-   Errors: every failure is a GatewayError with `kind`, `status` (HTTP, 0 = no response), `body` (error JSON|null), except an aborted call (opts.signal), whose
-   AbortError is rethrown raw (not a GatewayError). Server code `too_many_sessions` maps to kind 'bad_code'.
-   A 2xx answer that is not JSON throws kind 'upstream'. Token storage: opts.storage, else localStorage,
-   else memory for this page only (storage blocked: sandboxed iframe, some file:// setups). */
+   Errors: chat()/embeddings() throw GatewayError (`kind`, `status` HTTP, 0 = no response, `body` error JSON|null);
+   an aborted call (opts.signal) rethrows the raw AbortError. activate() does not throw: it returns
+   {ok, kind, status, body, session}; restore() returns a boolean. Server code `too_many_sessions` maps to kind 'bad_code'.
+   A 2xx answer that is not JSON throws kind 'upstream'. Token storage: opts.storage, else localStorage, else memory (page only). */
 (function (g) {
   'use strict'
   // Server ApiErrorCode -> GatewayError kind. Unlisted: 'bad_request' (4xx) or 'upstream' (5xx).
